@@ -5,7 +5,7 @@ import { hash2, mulberry32 } from '../util/rng.js';
 import { buildTileArt, VARIANTS, WATER_FRAMES } from '../gfx/tileart.js';
 import { buildObjectArt, makeHouse, makeFountain, makeShop } from '../gfx/objects.js';
 import { FOODS, SHOP_TYPES, CHEAPEST_FOOD } from '../data/foods.js';
-import { MISSIONS, mission } from '../data/missions.js';
+import { MISSIONS, mission, chainOf } from '../data/missions.js';
 import { ShopOverlay } from '../ui/shop.js';
 import { buildLandmarkArt } from '../gfx/landmarks.js';
 import { buildCharacterSheet, FRAME_W, FRAME_H, DIR_ROW } from '../gfx/characters.js';
@@ -700,7 +700,8 @@ export class Game {
   missionList() {
     return MISSIONS.map((m) => {
       const st = this.missions[m.id];
-      const state = !st ? 'available' : st.state;
+      let state = !st ? 'available' : st.state;
+      if (state === 'available' && this.nextInChain(chainOf(m)) !== m.id) state = 'locked';
       return {
         id: m.id, title: m.title, reward: m.reward, outro: m.outro, state, giverLabel: this.giverLabel(m),
         objective: st && st.state === 'active' ? this.objective(m) : '',
@@ -709,9 +710,15 @@ export class Game {
     });
   }
 
+  // first mission of a giver's chain that is not done yet
+  nextInChain(ids) {
+    return ids?.find((id) => this.missions[id]?.state !== 'done') || null;
+  }
+
   npcMissionState(n) {
-    if (!n.mission) return null;
-    const st = this.missions[n.mission];
+    const id = this.nextInChain(n.missions);
+    if (!id) return n.missions?.length ? 'done' : null;
+    const st = this.missions[id];
     if (!st) return 'give';
     if (st.state === 'done') return 'done';
     return st.steps.every(Boolean) ? 'turnin' : 'active';
@@ -739,7 +746,8 @@ export class Game {
   }
 
   talkTo(n) {
-    const m = n.mission ? mission(n.mission) : null;
+    const id = this.nextInChain(n.missions);
+    const m = id ? mission(id) : null;
     const st = m ? this.missions[m.id] : null;
     const name = n.name;
     // hospitality: a starving, broke traveller always gets some bread
@@ -787,7 +795,9 @@ export class Game {
           this.earn(m.reward);
           this.save();
           this.hud.banner('✔ Missione completata', `${m.title} · +${m.reward} monete`, 3500);
-          return [{ title: name, text: m.outro }, { title: 'Missione completata!', text: `Ricompensa: ${m.reward} monete d'oro.` }];
+          const pages = [{ title: name, text: m.outro }, { title: 'Missione completata!', text: `Ricompensa: ${m.reward} monete d'oro.` }];
+          if (this.nextInChain(n.missions)) pages.push({ title: name, text: 'Ho un\'altra storia da raccontarti, quando vuoi. Parlami ancora!' });
+          return pages;
         },
       },
     ]);

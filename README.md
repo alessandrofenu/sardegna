@@ -10,13 +10,14 @@ impara la storia sarda attraverso le missioni.
 
 - **Una vera Sardegna**: la mappa è generata dalla costa reale (lon/lat), con montagne, stagni, laghi, fiumi
   e le regioni storiche (Gallura, Barbagia, Campidano, Marmilla...). Scala: 1 casella ≈ 0,8 km.
-- **33 luoghi storici e magici**, ognuno con il suo sprite e una breve storia: Su Nuraxi, Santu Antine,
-  Santa Cristina, Coddu Vecchiu, Monte d'Accoddi, Tharros, Nora, i Giganti di Mont'e Prama, Tiscali, Gorropu...
+- **37 luoghi storici e magici**, ognuno con il suo sprite e una breve storia: Su Nuraxi, Santu Antine,
+  Santa Cristina, Coddu Vecchiu, Monte d'Accoddi, Tharros, Nora, i Giganti di Mont'e Prama, Tiscali, Gorropu, il Tempio di Antas...
 - **Sentieri** che collegano 14 città e tutti i siti.
 - **Personaggio nuragico** personalizzabile (elmo cornuto, berritta, mantello di orbace...) con tre archetipi:
   Guerriero/a (Scatto), Arciere/a (Occhio di Falco), Veggente (Richiamo delle Janas).
 - **Mappa dell'isola** (tasto M) con viaggio rapido verso le città.
-- **17 missioni di storia**: vai al sito, leggi la nota, torna e rispondi alla domanda.
+- **49 missioni di storia**, dai menhir del Neolitico ai murales del Novecento: vai al sito, leggi la nota,
+  torna e rispondi alla domanda. Ogni personaggio ha una catena di missioni: finita una, ne racconta un'altra.
 - **Fame e monete**: la sazietà cala camminando. Nelle città ci sono panetterie, trattorie, pasticcerie e
   botteghe con cibo tipico (pane carasau, seadas, culurgiones, porceddu...). Le monete si guadagnano
   esplorando, completando missioni e un po' alla volta lungo il cammino. Non si muore mai: se la fame arriva

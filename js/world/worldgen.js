@@ -5,7 +5,7 @@ import { COAST, ISLANDS, MOUNTAINS, LOWLANDS, LAKES, RIVERS, REGIONS } from '../
 import { CITIES, SITES, ROUTES } from '../data/places.js';
 import { T, TILE_INFO, O, OBJ_INFO, LANDMARK_FOOT } from './tiles.js';
 import { SHOP_ORDER } from '../data/foods.js';
-import { MISSIONS } from '../data/missions.js';
+import { MISSIONS, giverKey } from '../data/missions.js';
 
 const WK = { NONE: 0, LAKE: 1, MARSH: 2, RIVER: 3 };
 
@@ -310,8 +310,8 @@ export function generateWorld() {
       tiles[idx(doorX, doorY)] = T.COBBLE;
       placed++;
     }
-    const m = MISSIONS.find((q) => q.giver.town === c.id);
-    const npc = { x: cx + 2, y: cy + 1, dir: 'down', city: c.id, name: 'Abitante di ' + c.name, lines: c.npc, mission: m?.id, seed: strHash(c.id + 'npc') };
+    const missions = MISSIONS.filter((q) => q.giver.town === c.id).map((q) => q.id);
+    const npc = { x: cx + 2, y: cy + 1, dir: 'down', city: c.id, name: 'Abitante di ' + c.name, lines: c.npc, missions, seed: strHash(c.id + 'npc') };
     npcs.push(npc);
     c.spawn = { x: cx, y: cy + 1 };
   }
@@ -490,8 +490,11 @@ export function generateWorld() {
   }
 
   // ---------- 11b. mission givers next to sites
+  const siteGivers = new Map();
   for (const m of MISSIONS) {
     if (!m.giver.site) continue;
+    const key = giverKey(m);
+    if (siteGivers.has(key)) { siteGivers.get(key).missions.push(m.id); continue; }
     const s = sites.find((q) => q.id === m.giver.site);
     const e = s.entrance;
     const free = (x, y) => {
@@ -501,7 +504,9 @@ export function generateWorld() {
         && !(x === e.x && (y === e.y || y === e.y + 1)) && !npcs.some((n) => n.x === x && n.y === y);
     };
     const p = spiral(e.x + 2, e.y, 6, free) || [e.x + 2, e.y];
-    npcs.push({ x: p[0], y: p[1], dir: 'down', name: m.giver.name, lines: ['Grazie ancora, viaggiatore. Buon cammino!'], mission: m.id, seed: strHash(m.id) });
+    const npc = { x: p[0], y: p[1], dir: 'down', name: m.giver.name, lines: ['Grazie ancora, viaggiatore. Buon cammino!'], missions: [m.id], seed: strHash(m.id) };
+    siteGivers.set(key, npc);
+    npcs.push(npc);
   }
 
   // ---------- 12. collision + water foam mask

@@ -206,9 +206,10 @@ export class Journal {
     }
     const all = g.missionList();
     const done = all.filter((m) => m.state === 'done').length;
-    $c.textContent = `${done} missioni completate su ${all.length} · Cerca il simbolo ! sulla mappa e sopra le persone.`;
-    const order = { active: 0, available: 1, done: 2 };
+    $c.textContent = `Missioni completate: ${done} su ${all.length} · Cerca il simbolo ! sulla mappa e sopra le persone.`;
+    const order = { active: 0, available: 1, done: 2, locked: 3 };
     $l.innerHTML = all.sort((a, b) => order[a.state] - order[b.state]).map((m) => {
+      if (m.state === 'locked') return `<div class="j-item unk"><div class="j-name">? ? ?</div><div class="j-meta">Più avanti: ${esc(m.giverLabel)} avrà altre storie per te</div></div>`;
       if (m.state === 'available') return `<div class="j-item unk"><div class="j-name">! ${esc(m.title)}</div><div class="j-meta">Parla con: ${esc(m.giverLabel)}</div></div>`;
       const clues = m.clues.map((c) => `<div class="j-clue">📜 ${esc(c)}</div>`).join('');
       if (m.state === 'active') return `<div class="j-item"><div class="j-name">▶ ${esc(m.title)}</div><div class="j-meta">${esc(m.objective)}</div>${clues}</div>`;

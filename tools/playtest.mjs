@@ -26,7 +26,7 @@ async function shot(name) { const r = await send('Page.captureScreenshot', { for
 const pos = () => ev('JSON.stringify((({x,y,dir})=>({x,y,dir}))(__game.player))');
 
 await connect();
-await send('Runtime.enable'); await send('Page.enable');
+await send('Runtime.enable'); await send('Page.enable'); await send('Network.enable'); await send('Network.setCacheDisabled', { cacheDisabled: true });
 await send('Page.navigate', { url: 'http://localhost:8765/?quick=1&fresh=1' });
 await sleep(2500);
 console.log('start', await pos(), 'discovered', await ev('__game.discovered.size'));

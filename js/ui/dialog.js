@@ -52,7 +52,8 @@ export class Dialog {
       b.className = 'dlg-choice' + (i === this.sel ? ' sel' : '');
       b.textContent = c;
       b.addEventListener('click', (e) => { e.stopPropagation(); this.sel = i; this.choose(); });
-      b.addEventListener('mouseenter', () => { this.sel = i; this.highlight(); });
+      // only a real mouse movement selects (a still pointer over freshly drawn buttons must not override the keyboard)
+      b.addEventListener('mousemove', (e) => { if ((e.movementX || e.movementY) && this.sel !== i) { this.sel = i; this.highlight(); } });
       this.$choices.appendChild(b);
     });
   }
@@ -72,7 +73,8 @@ export class Dialog {
   }
 
   moveChoice(d) {
-    if (!this.isOpen || this.typing || !this.page.choices) return;
+    if (!this.isOpen || !this.page.choices) return;
+    if (this.typing) { this.shown = this.full.length; this.update(0); } // arrows also finish the text
     const n = this.page.choices.length;
     this.sel = (this.sel + d + n) % n;
     this.highlight();

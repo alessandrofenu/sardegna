@@ -23,12 +23,12 @@ const shot = async (name) => { fs.mkdirSync('tools/out', { recursive: true }); c
 const readDialog = async (max = 20) => { const texts = []; for (let k = 0; k < max; k++) { if (!(await ev('__game.dialog.isOpen'))) break; await sleep(400); const t = await ev('document.querySelector(".dlg-text").textContent'); texts.push(t); if (await ev('!!__game.dialog.page.choices')) return { texts, choices: true }; await tap('KeyE'); } return { texts, choices: false }; };
 const G = (e) => ev('__game.' + e);
 
-await send('Runtime.enable'); await send('Page.enable');
+await send('Runtime.enable'); await send('Page.enable'); await send('Network.enable'); await send('Network.setCacheDisabled', { cacheDisabled: true });
 await send('Page.navigate', { url: 'http://localhost:8765/?quick=1&fresh=1' });
 await sleep(2500);
 console.log('coins', await G('coins'), 'hunger', await G('hunger'), 'missions', await G('missionList().length'));
 // 1) mission giver next to Su Nuraxi
-const npc = JSON.parse(await ev('JSON.stringify(__game.world.npcs.find(n=>n.mission==="reggia_sepolta"), ["x","y","name"])'));
+const npc = JSON.parse(await ev('JSON.stringify(__game.world.npcs.find(n=>n.missions?.[0]==="reggia_sepolta"), ["x","y","name"])'));
 console.log('archeologa at', npc);
 await ev(`__game.setPlayerPos(${npc.x}, ${npc.y + 1}, 'up')`); await sleep(200);
 await shot('m1_giver');

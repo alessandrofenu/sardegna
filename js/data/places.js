@@ -100,6 +100,14 @@ export const SITES = [
     lore: ['La più importante sorgente carsica della Sardegna.', 'L\'acqua sale da un abisso profondo più di cento metri, mai del tutto esplorato.'] },
   { id: 'is_arutas', kind: 'spiaggia', name: 'Spiaggia di Is Arutas', where: 'Cabras', era: 'Natura', lon: 8.40, lat: 39.955,
     lore: ['Al posto della sabbia, granelli di quarzo bianchi, rosa e verdi, come chicchi di riso.', 'Non si portano via: sono protetti.'] },
+  { id: 'antas', kind: 'rovine', name: 'Tempio di Antas', where: 'Fluminimaggiore', era: 'Punici e Romani', lon: 8.495, lat: 39.405,
+    lore: ['Un tempio dedicato al Sardus Pater Babai, il dio padre dei Sardi.', 'Prima punico, fu ricostruito dai Romani al tempo dell\'imperatore Caracalla. Le sue colonne sono state rialzate nel Novecento.'] },
+  { id: 'san_gavino', kind: 'chiesa', name: 'Basilica di San Gavino', where: 'Porto Torres', era: 'XI secolo', lon: 8.40, lat: 40.835,
+    lore: ['La più grande chiesa romanica della Sardegna, nell\'antica colonia romana di Turris Libisonis.', 'È dedicata ai martiri Gavino, Proto e Gianuario, i "santi martiri turritani".'] },
+  { id: 'grotta_san_michele', kind: 'grotta', name: 'Grotta di San Michele', where: 'Ozieri', era: 'Neolitico', lon: 8.99, lat: 40.585,
+    lore: ['Una grotta sotto la città di Ozieri.', 'I vasi trovati qui, decorati con spirali e archetti, hanno dato il nome a un\'intera civiltà: la Cultura di Ozieri.'] },
+  { id: 'biru_concas', kind: 'menhir', name: 'Menhir di Biru \'e Concas', where: 'Sorgono', era: 'Neolitico / Età del Rame', lon: 9.11, lat: 40.03,
+    lore: ['Circa duecento pietre fitte nel cuore della Sardegna, tra boschi e campi.', 'Alcuni menhir hanno forme che ricordano una figura umana.'] },
 ];
 
 // Routes: [from, to, main?] main routes are 2 tiles wide.
@@ -122,4 +130,6 @@ export const ROUTES = [
   ['sa_sedda', 'tiscali', 0], ['tiscali', 'gorropu', 0], ['gorropu', 'tortoli', 0],
   ['su_gologone', 'serra_orrios', 0], ['nuoro', 'mamoiada', 0], ['mamoiada', 'orgosolo', 0],
   ['orgosolo', 'la_marmora', 0], ['tortoli', 'su_marmuri', 0],
+  ['iglesias', 'antas', 0], ['sassari', 'san_gavino', 0], ['saccargia', 'grotta_san_michele', 0],
+  ['fordongianus', 'biru_concas', 0], ['biru_concas', 'la_marmora', 0],
 ];
