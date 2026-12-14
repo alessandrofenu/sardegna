@@ -2,8 +2,11 @@
 import { makeCanvas, rect, px } from '../gfx/pixel.js';
 import { iconURL } from '../gfx/icons.js';
 import { FOODS } from '../data/foods.js';
+import { MESTIERI } from '../data/items.js';
+import { icon } from '../gfx/icons.js';
 
 export const BAG_MAX = 5;
+const BAG_SLOTS = 8; // with the bigger bisaccia from the emporio
 
 function mapIcon() {
   const [c, g] = makeCanvas(16, 16);
@@ -39,10 +42,12 @@ export class Hud {
           <div class="st-row" title="Monete d'oro"><img class="ic" src="${iconURL('coin')}" alt=""><span class="coins">0</span><span class="coin-pop"></span></div>
           <div class="st-row" title="Sazietà: quando arriva a zero devi andare a mangiare in città"><img class="ic" src="${iconURL('pane')}" alt=""><div class="hunger-bar"><div class="hunger-fill"></div></div></div>
           <div class="bag" title="Bisaccia: clicca un cibo (o premi F) per mangiarlo"></div>
+          <div class="st-row pack-row" title="Zaino (I): i tuoi raccolti"><img class="ic pack-ic" alt=""><span class="pack-n"></span><span class="mestiere"></span></div>
         </div>
         <div class="hud-ability pixel-box small"><div class="ab-name"></div><div class="ab-bar"><div class="ab-fill"></div></div><div class="ab-msg"></div></div>
       </div>
       <div class="hud-btns">
+        <button class="icon-btn" data-a="inventory" title="Zaino (I)"></button>
         <button class="icon-btn" data-a="journal" title="Diario (J)"></button>
         <button class="icon-btn" data-a="map" title="Mappa (M)"></button>
         <button class="icon-btn txt" data-a="menu" title="Menu (Esc)">≡</button>
@@ -53,6 +58,13 @@ export class Hud {
     root.appendChild(this.el);
     this.el.querySelector('[data-a=map]').appendChild(mapIcon());
     this.el.querySelector('[data-a=journal]').appendChild(bookIcon());
+    const packC = document.createElement('canvas'); packC.width = 16; packC.height = 16;
+    packC.getContext('2d').drawImage(icon('pack'), 0, 0);
+    this.el.querySelector('[data-a=inventory]').appendChild(packC);
+    this.el.querySelector('.pack-ic').src = iconURL('pack');
+    this.$packN = this.el.querySelector('.pack-n');
+    this.$mestiere = this.el.querySelector('.mestiere');
+    this.el.querySelector('.pack-row').addEventListener('click', (e) => { e.stopPropagation(); handlers.inventory?.(); });
     for (const b of this.el.querySelectorAll('[data-a]')) b.addEventListener('click', (e) => { e.stopPropagation(); handlers[b.dataset.a]?.(); b.blur(); });
     this.$locMain = this.el.querySelector('.loc-main');
     this.$locSub = this.el.querySelector('.loc-sub');
@@ -70,7 +82,7 @@ export class Hud {
     this.$hint = this.el.querySelector('.hud-hint');
     this.bannerTimer = 0;
     this.bagKey = '';
-    for (let i = 0; i < BAG_MAX; i++) {
+    for (let i = 0; i < BAG_SLOTS; i++) {
       const s = document.createElement('button');
       s.className = 'bag-slot';
       s.addEventListener('click', (e) => { e.stopPropagation(); handlers.eatBag?.(i); s.blur(); });
@@ -90,16 +102,24 @@ export class Hud {
     if (this.$count.textContent !== t) this.$count.textContent = t;
   }
 
-  setStats(coins, hunger, bag) {
+  setStats(coins, hunger, bag, bagMax = BAG_MAX, pack = null) {
+    if (pack) {
+      const t = `${pack.n}/${pack.max}`;
+      if (this.$packN.textContent !== t) this.$packN.textContent = t;
+      this.$packN.classList.toggle('full', pack.n >= pack.max);
+      const m = pack.mestiere ? MESTIERI[pack.mestiere].name : 'nessun mestiere';
+      if (this.$mestiere.textContent !== m) this.$mestiere.textContent = m;
+    }
     const c = String(coins);
     if (this.$coins.textContent !== c) this.$coins.textContent = c;
     this.$hunger.style.width = Math.max(0, Math.min(100, hunger)) + '%';
     this.$hunger.classList.toggle('low', hunger <= 25);
     this.$hunger.classList.toggle('empty', hunger <= 0);
-    const key = bag.join(',');
+    const key = bag.join(',') + '/' + bagMax;
     if (key !== this.bagKey) {
       this.bagKey = key;
       [...this.$bag.children].forEach((s, i) => {
+        s.style.display = i < bagMax ? '' : 'none';
         const f = FOODS[bag[i]];
         s.innerHTML = f ? `<img src="${iconURL(f.icon)}" alt="">` : '';
         s.title = f ? `${f.name} (+${f.food}) — clicca per mangiare` : 'vuoto';

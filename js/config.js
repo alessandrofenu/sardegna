@@ -1,6 +1,7 @@
 // Global constants and the lon/lat -> tile projection.
 export const TILE = 16;            // pixels per tile (art resolution)
-export const KM_PER_TILE = 0.8;    // world scale
+export const KM_PER_TILE = 0.4;    // world scale (v0.5: was 0.8 -> the island is twice as big)
+export const SCALE = 0.8 / KM_PER_TILE; // multiplier for tile-based distances tuned at the old scale
 export const SEED = 1977;
 
 export const GEO = { lonMin: 8.0, lonMax: 9.95, latMin: 38.80, latMax: 41.33 };

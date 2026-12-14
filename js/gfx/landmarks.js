@@ -437,12 +437,77 @@ const SPRITES = {
     // little quartz grains on the sign
     for (const [x, y, c] of [[4, 5, '#ffffff'], [6, 6, '#f4b8c8'], [8, 5, '#b8e8c8'], [10, 6, '#ffffff'], [5, 7, '#f4b8c8'], [9, 7, '#d8e8f8']]) px(g, x, y, c);
   },
+  castello(g, W, H, r) {
+    const pal = SANDST;
+    groundShadow(g, 40, H - 3, 38, 4);
+    const merlons = (x0, x1, y) => {
+      for (let x = x0; x + 3 <= x1 + 1; x += 6) { rect(g, x, y, 4, 5, pal.outline); rect(g, x + 1, y + 1, 2, 4, pal.light); }
+    };
+    // curtain wall with the gate
+    flatWall(g, 24, 44, 56, H - 2, pal, 33, { ragged: false });
+    merlons(25, 55, 39);
+    ellipseFill(g, 40, H - 19, 6, 5, pal.outline);
+    rect(g, 34, H - 19, 12, 17, pal.outline);
+    ellipseFill(g, 40, H - 19, 5, 4, DARK);
+    rect(g, 35, H - 19, 10, 17, DARK);
+    rect(g, 36, H - 14, 8, 1, '#4a3020'); rect(g, 36, H - 9, 8, 1, '#4a3020');
+    // two square towers
+    flatWall(g, 4, 20, 26, H - 2, pal, 31, { ragged: false });
+    merlons(4, 26, 15);
+    flatWall(g, 54, 28, 76, H - 2, pal, 32, { ragged: false });
+    merlons(54, 76, 23);
+    for (const [x, y] of [[14, 32], [14, 52], [64, 40], [64, 60]]) { rect(g, x, y, 3, 7, pal.outline); rect(g, x + 1, y + 1, 1, 5, DARK); }
+    // banner
+    rect(g, 15, 1, 1, 15, '#3b2a1a');
+    rect(g, 16, 2, 9, 6, '#b8322a'); rect(g, 16, 2, 9, 1, '#d84a3a'); rect(g, 19, 4, 3, 2, '#f2e2b0');
+    grassTufts(g, r, 2, 78, H - 2);
+  },
+  torre(g, W, H, r) {
+    const pal = LIME;
+    groundShadow(g, 16, H - 3, 14, 2);
+    cone(g, 16, 16, H - 2, 24, 30, pal, 41, { ruined: false });
+    // gallery and merlons on top
+    rect(g, 2, 11, 28, 6, pal.outline); rect(g, 3, 12, 26, 4, pal.light); rect(g, 3, 15, 26, 1, pal.dark);
+    for (let x = 3; x < 28; x += 5) { rect(g, x, 6, 4, 5, pal.outline); rect(g, x + 1, 7, 2, 4, pal.light); }
+    // high door with a rope ladder, and a slit window
+    rect(g, 13, 38, 7, 10, pal.outline); rect(g, 14, 39, 5, 9, DARK);
+    for (let y = 48; y < H - 2; y++) { px(g, 14, y, '#6a4a2c'); px(g, 18, y, '#6a4a2c'); if (y % 4 === 0) rect(g, 14, y, 5, 1, '#8a6a42'); }
+    rect(g, 8, 24, 2, 6, DARK); rect(g, 23, 28, 2, 6, DARK);
+    // smoke signal
+    for (const [x, y, c] of [[22, 3, '#d8d4cc'], [24, 1, '#c8c4bc'], [21, 0, '#e8e4dc'], [25, 4, '#bdb8ae']]) rect(g, x, y, 2, 2, c);
+  },
+  miniera(g, W, H, r) {
+    groundShadow(g, 32, H - 3, 30, 3);
+    const steel = '#3a3f46', steelL = '#6a7078';
+    const line = (x0, y0, x1, y1, c) => {
+      const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+      for (let k = 0; k <= n; k++) px(g, Math.round(x0 + ((x1 - x0) * k) / n), Math.round(y0 + ((y1 - y0) * k) / n), c);
+    };
+    // headframe (castelletto) with the winding wheel
+    line(38, H - 14, 46, 9, steel); line(39, H - 14, 47, 9, steelL);
+    line(58, H - 14, 50, 9, steel); line(57, H - 14, 49, 9, steelL);
+    for (let y = 16; y < H - 14; y += 8) { const t = (y - 9) / (H - 23); line(Math.round(46 - t * 8), y, Math.round(50 + t * 8), y, steel); }
+    line(40, H - 22, 56, 24, steel); line(56, H - 22, 40, 24, steel);
+    ellipseFill(g, 48, 8, 6, 6, steel); ellipseFill(g, 48, 8, 4, 4, '#9aa0a8'); ellipseFill(g, 48, 8, 1, 1, steel);
+    // gallery mouth with timber frame, rails and a cart
+    rect(g, 41, H - 16, 14, 14, '#4a3020'); rect(g, 43, H - 14, 10, 12, DARK);
+    rect(g, 40, H - 2, 18, 1, '#6a6a6a'); rect(g, 40, H - 4, 18, 1, '#6a6a6a');
+    rect(g, 56, H - 9, 7, 5, '#5a5f66'); rect(g, 56, H - 9, 7, 1, '#8a9098'); rect(g, 57, H - 10, 5, 1, '#6e5a48');
+    px(g, 57, H - 4, '#222'); px(g, 61, H - 4, '#222');
+    // brick building with chimney
+    rect(g, 6, 8, 6, 28, '#4a2e1e'); rect(g, 7, 8, 4, 28, '#9a5a3e'); rect(g, 6, 6, 6, 3, '#3a2418');
+    rect(g, 7, 2, 3, 3, '#b8b4ac'); rect(g, 9, 0, 3, 2, '#d0ccc4');
+    rect(g, 0, 32, 36, 6, '#5a2e22'); rect(g, 1, 32, 34, 2, '#8a4a32');
+    flatWall(g, 2, 38, 32, H - 2, TRACHYTE, 51, { ragged: false, bw: 4, bh: 3 });
+    for (const x of [6, 14, 24]) { rect(g, x, 43, 4, 7, TRACHYTE.outline); rect(g, x + 1, 44, 2, 6, '#2a3a4a'); }
+    grassTufts(g, r, 0, 36, H - 2);
+  },
 };
 
 export const LANDMARK_EXTRA = {
   nuraghe: 40, nuraghe_complex: 48, nuraghe_red: 48, pozzo: 8, fonte: 16, villaggio: 8, tomba: 40, altare: 16,
   domus: 16, grotta: 24, rovine: 32, terme: 16, giganti: 48, menhir: 24, chiesa: 48, rocce: 24, maschera: 40,
-  murales: 24, gola: 48, vetta: 24, sorgente: 8, spiaggia: 8,
+  murales: 24, gola: 48, vetta: 24, sorgente: 8, spiaggia: 8, castello: 48, torre: 48, miniera: 40,
 };
 
 export function buildLandmarkArt() {

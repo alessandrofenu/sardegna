@@ -1,6 +1,8 @@
 // Title screen, character creator, journal and pause menu.
 import { ARCHETYPES, APPEARANCE, defaultCharacter, randomCharacter } from '../data/archetypes.js';
 import { buildCharacterSheet, FRAME_W, FRAME_H, DIR_ROW } from '../gfx/characters.js';
+import { ITEMS, FAUNA, MESTIERI } from '../data/items.js';
+import { iconURL } from '../gfx/icons.js';
 
 function el(html) {
   const d = document.createElement('div');
@@ -171,7 +173,7 @@ export class Journal {
     this.isOpen = false;
     this.tab = 'siti';
     this.el = el(`<div class="overlay journal"><div class="journal-box pixel-box">
-      <div class="j-tabs"><button class="j-tab" data-t="siti">Siti</button><button class="j-tab" data-t="missioni">Missioni</button></div>
+      <div class="j-tabs"><button class="j-tab" data-t="siti">Siti</button><button class="j-tab" data-t="missioni">Missioni</button><button class="j-tab" data-t="natura">Natura</button></div>
       <div class="j-count"></div><div class="j-list"></div><button class="btn close-btn">Chiudi</button></div></div>`);
     root.appendChild(this.el);
     this.el.querySelector('.close-btn').addEventListener('click', () => this.close());
@@ -187,7 +189,8 @@ export class Journal {
   }
 
   handle(a) {
-    if (a === 'dir:left' || a === 'dir:right') { this.tab = this.tab === 'siti' ? 'missioni' : 'siti'; this.render(); return; }
+    const tabs = ['siti', 'missioni', 'natura'];
+    if (a === 'dir:left' || a === 'dir:right') { this.tab = tabs[(tabs.indexOf(this.tab) + (a === 'dir:right' ? 1 : 2)) % 3]; this.render(); return; }
     if (a === 'journal' || a === 'escape' || a === 'interact') this.close();
   }
 
@@ -202,6 +205,28 @@ export class Journal {
       $l.innerHTML = items.map((s) => d.has(s.id)
         ? `<div class="j-item"><div class="j-name">◆ ${esc(s.name)}</div><div class="j-meta">${esc(s.where)} · ${esc(s.era)}</div><div class="j-text">${esc(s.lore[0])}</div></div>`
         : `<div class="j-item unk"><div class="j-name">? ? ?</div><div class="j-meta">Da qualche parte: ${esc(w.regionAt(Math.round(s.x), Math.round(s.y)) || 'Sardegna')}</div></div>`).join('');
+      return;
+    }
+    if (this.tab === 'natura') {
+      const nItems = Object.keys(ITEMS).length, nFauna = Object.keys(FAUNA).length;
+      $c.textContent = `Raccolti ${g.found.size}/${nItems} · Animali osservati ${g.seen.size}/${nFauna}`;
+      let html = '';
+      for (const [cat, m] of Object.entries(MESTIERI)) {
+        html += `<div class="it-sec">${esc(m.title)} <span class="muted">(${esc(m.name)})</span></div>`;
+        for (const [id, it] of Object.entries(ITEMS)) {
+          if (it.cat !== cat) continue;
+          html += g.found.has(id)
+            ? `<div class="j-item"><div class="j-name"><img class="ic" src="${iconURL(it.icon)}" alt=""> ${esc(it.name)}</div><div class="j-text">${esc(it.desc)}</div></div>`
+            : `<div class="j-item unk"><div class="j-name">? ? ?</div><div class="j-meta">Da scoprire con il mestiere di ${esc(m.name)}</div></div>`;
+        }
+      }
+      html += '<div class="it-sec">Animali</div>';
+      for (const [id, f] of Object.entries(FAUNA)) {
+        html += g.seen.has(id)
+          ? `<div class="j-item"><div class="j-name">${esc(f.name)}${f.wild ? ' <span class="muted">· selvatico</span>' : ''}</div><div class="j-text">${esc(f.fact)}</div></div>`
+          : `<div class="j-item unk"><div class="j-name">? ? ?</div><div class="j-meta">${f.wild ? 'Un animale selvatico: avvicinati piano e premi E' : 'Un animale da cortile o da pascolo'}</div></div>`;
+      }
+      $l.innerHTML = html;
       return;
     }
     const all = g.missionList();
@@ -236,6 +261,7 @@ export class Menu {
             <tr><td>M</td><td>mappa e viaggio rapido</td></tr>
             <tr><td>J</td><td>diario: siti e missioni</td></tr>
             <tr><td>F</td><td>mangia dalla bisaccia</td></tr>
+            <tr><td>I</td><td>zaino: raccolti e mestiere</td></tr>
           </table>
           <div class="menu-btns">
             <button class="btn primary" data-a="resume">Riprendi</button>

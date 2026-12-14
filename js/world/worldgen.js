@@ -1,22 +1,14 @@
 // Deterministic world generation from real geography. DOM-free: runs in the browser and in Node.
-import { COLS, ROWS, SEED, lonToX, latToY, kmToTiles } from '../config.js';
+import { COLS, ROWS, SEED, SCALE, lonToX, latToY, kmToTiles } from '../config.js';
 import { fbm, hash2, mulberry32 } from '../util/rng.js';
 import { COAST, ISLANDS, MOUNTAINS, LOWLANDS, LAKES, RIVERS, REGIONS } from '../data/geography.js';
-import { CITIES, SITES, ROUTES } from '../data/places.js';
+import { CITIES, SITES, ROUTES, VILLAGES } from '../data/places.js';
 import { T, TILE_INFO, O, OBJ_INFO, LANDMARK_FOOT } from './tiles.js';
 import { SHOP_ORDER } from '../data/foods.js';
 import { MISSIONS, giverKey } from '../data/missions.js';
 
 const WK = { NONE: 0, LAKE: 1, MARSH: 2, RIVER: 3 };
-
-function pointInPoly(px, py, poly) {
-  let inside = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const [xi, yi] = poly[i], [xj, yj] = poly[j];
-    if ((yi > py) !== (yj > py) && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) inside = !inside;
-  }
-  return inside;
-}
+const HOUSE_GROUND = new Set([T.GRASS, T.TALLGRASS, T.FLOWERS, T.HILL, T.FOREST, T.SAND, T.ROCK]);
 
 function strHash(s) {
   let h = 2166136261;
@@ -41,21 +33,34 @@ export function generateWorld() {
   const structures = [];
   const log = [];
 
-  // ---------- 1. land mask from the coastline, with a noisy jitter for natural coasts
+  // ---------- 1. land mask from the coastline, with a noisy jitter for natural coasts.
+  // The polygons are rasterised once (scanline, 4x supersampled), then each tile samples it at a jittered point.
+  const SS = 4, MW = W * SS, MH = H * SS;
+  const mask = new Uint8Array(MW * MH);
   const toXY = (p) => [lonToX(p[0]), latToY(p[1])];
-  const polys = [COAST.map(toXY), ...ISLANDS.map((i) => i.poly.map(toXY))].map((pts) => {
-    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
-    return { pts, x0: Math.min(...xs) - 3, x1: Math.max(...xs) + 3, y0: Math.min(...ys) - 3, y1: Math.max(...ys) + 3 };
-  });
+  for (const pts of [COAST.map(toXY), ...ISLANDS.map((i) => i.poly.map(toXY))]) {
+    const xs = [];
+    for (let my = 0; my < MH; my++) {
+      const py = (my + 0.5) / SS;
+      xs.length = 0;
+      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+        const [xi, yi] = pts[i], [xj, yj] = pts[j];
+        if ((yi > py) !== (yj > py)) xs.push(((xj - xi) * (py - yi)) / (yj - yi) + xi);
+      }
+      xs.sort((a, b) => a - b);
+      for (let k = 0; k + 1 < xs.length; k += 2) {
+        const a = Math.max(0, Math.ceil(xs[k] * SS - 0.5)), b = Math.min(MW - 1, Math.floor(xs[k + 1] * SS - 0.5));
+        for (let mx = a; mx <= b; mx++) mask[my * MW + mx] ^= 1;
+      }
+    }
+  }
+  const JF = 0.13 / SCALE, JA = 3.2 * Math.sqrt(SCALE);
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
-      const jx = (fbm(x * 0.13, y * 0.13, SEED + 1, 3) - 0.5) * 3.2;
-      const jy = (fbm(x * 0.13, y * 0.13, SEED + 2, 3) - 0.5) * 3.2;
-      const px = x + 0.5 + jx, py = y + 0.5 + jy;
-      for (const p of polys) {
-        if (px < p.x0 || px > p.x1 || py < p.y0 || py > p.y1) continue;
-        if (pointInPoly(px, py, p.pts)) { land[idx(x, y)] = 1; break; }
-      }
+      const jx = (fbm(x * JF, y * JF, SEED + 1, 3) - 0.5) * JA;
+      const jy = (fbm(x * JF, y * JF, SEED + 2, 3) - 0.5) * JA;
+      const mx = Math.floor((x + 0.5 + jx) * SS), my = Math.floor((y + 0.5 + jy) * SS);
+      if (mx >= 0 && my >= 0 && mx < MW && my < MH && mask[my * MW + mx]) land[idx(x, y)] = 1;
     }
   }
 
@@ -97,7 +102,7 @@ export function generateWorld() {
       const steps = Math.ceil(len * 1.5);
       for (let k = 0; k <= steps; k++) {
         const t = k / steps;
-        const m = (fbm((s * 50 + k) * 0.12, 0.5, rs, 3) - 0.5) * 7 * Math.sin(Math.PI * t);
+        const m = (fbm((s * 50 + k) * 0.12 / SCALE, 0.5, rs, 3) - 0.5) * 7 * SCALE * Math.sin(Math.PI * t);
         const px = Math.round(ax + (bx - ax) * t + nx * m), py = Math.round(ay + (by - ay) * t + ny * m);
         if (prev) plot4(prev[0], prev[1], px, py, (x, y) => {
           if (inb(x, y) && land[idx(x, y)] && !wkind[idx(x, y)]) wkind[idx(x, y)] = WK.RIVER;
@@ -115,8 +120,8 @@ export function generateWorld() {
     for (let i = 0; i < N; i++) if (isSource(i)) { dist[i] = 0; q[qt++] = i; }
     while (qh < qt) {
       const i = q[qh++], x = i % W, y = (i / W) | 0;
-      const nb = [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]];
-      for (const [nx, ny] of nb) {
+      for (let d = 0; d < 4; d++) {
+        const nx = x + (d === 0 ? 1 : d === 1 ? -1 : 0), ny = y + (d === 2 ? 1 : d === 3 ? -1 : 0);
         if (!inb(nx, ny)) continue;
         const j = idx(nx, ny);
         if (dist[j] >= 0 || !passable(j)) continue;
@@ -150,7 +155,7 @@ export function generateWorld() {
         const d = Math.hypot(x - (l.ax + vx * t), y - (l.ay + vy * t));
         e -= l.d * Math.exp(-((d / l.w) ** 2));
       }
-      const cf = Math.min(1, distSea[i] / 5);
+      const cf = Math.min(1, distSea[i] / (5 * SCALE));
       e *= 0.35 + 0.65 * cf;
       elev[i] = Math.max(0, Math.min(1, e));
     }
@@ -190,7 +195,7 @@ export function generateWorld() {
     for (let x = 0; x < W; x++) {
       const i = idx(x, y);
       if (!land[i]) { region[i] = 255; continue; }
-      const jx = (fbm(x * 0.05, y * 0.05, SEED + 21, 2) - 0.5) * 18, jy = (fbm(x * 0.05, y * 0.05, SEED + 22, 2) - 0.5) * 18;
+      const rf = 0.05 / SCALE, jx = (fbm(x * rf, y * rf, SEED + 21, 2) - 0.5) * 18 * SCALE, jy = (fbm(x * rf, y * rf, SEED + 22, 2) - 0.5) * 18 * SCALE;
       let best = 0, bd = Infinity;
       for (let r = 0; r < regs.length; r++) {
         const d = (x + jx - regs[r].x) ** 2 + (y + jy - regs[r].y) ** 2;
@@ -224,8 +229,14 @@ export function generateWorld() {
 
   // ---------- 8. towns
   const cities = CITIES.map((c) => ({ ...c }));
+  const villages = VILLAGES.map((v) => ({ ...v, village: true }));
   const npcs = [];
-  for (const c of cities) {
+  const homes = [];
+  // towns and villages share the builder; villages are smaller, have 1-2 shops and a sign instead of the fountain
+  const buildSettlement = (c) => {
+    const isVillage = !!c.village;
+    // v0.5: bigger island -> slightly bigger towns; villages grew to host the emporio, the mestieri and the houses
+    c.size = isVillage ? c.size + 2 : Math.round(c.size * 1.25);
     const r = c.size;
     const want = [Math.round(lonToX(c.lon)), Math.round(latToY(c.lat))];
     const okCenter = (x, y) => inb(x, y) && land[idx(x, y)] && distSea[idx(x, y)] >= 3 && !wkind[idx(x, y)];
@@ -249,13 +260,16 @@ export function generateWorld() {
       tiles[i] = tiles[i] === T.RIVER ? T.BRIDGE : T.COBBLE;
     };
     for (let d = -r; d <= r; d++) { pave(cx + d, cy); pave(cx, cy + d); }
-    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) pave(cx + dx, cy + dy);
-    addStructure({ kind: 'fountain', x: cx, y: cy, w: 1, h: 1, city: c.id });
-    // food shops around the square: top-left of a 3x2 footprint; the door is (x+1, y+2)
-    const slots = [[cx - 3, cy - 4], [cx + 1, cy - 4], [cx - 6, cy - 2], [cx + 4, cy - 2], [cx - 3, cy + 3], [cx + 1, cy + 3]];
-    const nShops = r >= 7 ? 4 : 3;
+    const sq = isVillage ? 1 : 2;
+    for (let dy = -sq; dy <= sq; dy++) for (let dx = -sq; dx <= sq; dx++) pave(cx + dx, cy + dy);
+    if (!isVillage) addStructure({ kind: 'fountain', x: cx, y: cy, w: 1, h: 1, city: c.id });
+    // food shops (and in villages emporio + casa dei mestieri) around the square: top-left of a 3x2 footprint;
+    // the door is (x+1, y+2)
+    const slots = isVillage ? [[cx + 1, cy - 3], [cx - 3, cy - 3], [cx + 1, cy + 2], [cx - 3, cy + 2], [cx - 6, cy - 2], [cx + 4, cy - 2]]
+      : [[cx - 3, cy - 4], [cx + 1, cy - 4], [cx - 6, cy - 2], [cx + 4, cy - 2], [cx - 3, cy + 3], [cx + 1, cy + 3]];
+    const nShops = isVillage ? 2 : r >= 9 ? 4 : 3;
     c.shops = [];
-    const tryShop = (sx, sy) => {
+    const tryBuilding = (sx, sy, make) => {
       for (let yy = sy; yy < sy + 3; yy++) {
         for (let xx = sx; xx < sx + 3; xx++) {
           if (yy === sy + 2 && xx !== sx + 1) continue;
@@ -274,24 +288,29 @@ export function generateWorld() {
         }
       }
       for (let yy = sy; yy < sy + 2; yy++) for (let xx = sx; xx < sx + 3; xx++) tiles[idx(xx, yy)] = T.GRASS;
-      const type = SHOP_ORDER[c.shops.length];
-      addStructure({ kind: 'shop', shop: type, x: sx, y: sy, w: 3, h: 2, city: c.id, style: Math.floor(rng() * 1000) });
+      addStructure({ ...make(), x: sx, y: sy, w: 3, h: 2, [isVillage ? 'village' : 'city']: c.id, style: Math.floor(rng() * 1000) });
       if (tiles[idx(dx, dy)] !== T.COBBLE) for (let x = Math.min(dx, cx); x <= Math.max(dx, cx); x++) pave(x, dy);
-      c.shops.push(type);
       return true;
     };
-    for (const [sx, sy] of slots) { if (c.shops.length >= nShops) break; tryShop(sx, sy); }
-    for (let a = 0; a < 300 && c.shops.length < nShops; a++) {
-      tryShop(cx - r + Math.floor(rng() * (2 * r - 2)), cy - r + Math.floor(rng() * (2 * r - 2)));
+    const wanted = [];
+    for (let k = 0; k < nShops; k++) wanted.push(() => { const type = SHOP_ORDER[c.shops.length]; c.shops.push(type); return { kind: 'shop', shop: type }; });
+    if (isVillage) wanted.push(() => ({ kind: 'emporio' }), () => ({ kind: 'mestieri' }));
+    let slot = 0;
+    for (const make of wanted) {
+      let ok = false;
+      while (!ok && slot < slots.length) { const [sx, sy] = slots[slot++]; ok = tryBuilding(sx, sy, make); }
+      for (let a = 0; a < 300 && !ok; a++) ok = tryBuilding(cx - r + Math.floor(rng() * (2 * r - 2)), cy - r + Math.floor(rng() * (2 * r - 2)), make);
+      if (!ok) log.push(`${c.id}: no room for a building`);
     }
-    if (!c.shops.includes('forru')) log.push('town without bakery: ' + c.id);
+    if (!c.shops.includes('forru')) log.push((isVillage ? 'village' : 'town') + ' without bakery: ' + c.id);
     // houses
     const target = Math.round(r * 2.2);
     let placed = 0;
     for (let a = 0; a < 400 && placed < target; a++) {
       const w = rng() < 0.3 ? 3 : 2, h = 2;
-      const x = cx - r + 1 + Math.floor(rng() * (2 * r - w));
-      const y = cy - r + 1 + Math.floor(rng() * (2 * r - h - 1));
+      const spread = isVillage ? 3 : 0; // villages are small: let houses sit on the outskirts too
+      const x = cx - r + 1 - spread + Math.floor(rng() * (2 * r - w + 2 * spread));
+      const y = cy - r + 1 - spread + Math.floor(rng() * (2 * r - h - 1 + 2 * spread));
       let ok = true;
       for (let yy = y - 1; yy <= y + h && ok; yy++) {
         for (let xx = x - 1; xx <= x + w && ok; xx++) {
@@ -299,22 +318,40 @@ export function generateWorld() {
           const i = idx(xx, yy);
           if (structAt[i] >= 0) ok = false;
           if (yy >= y && yy < y + h && xx >= x && xx < x + w) {
-            if (tiles[i] !== T.GRASS || !inDisk(xx + 0.5, yy + 0.5, r - 0.3)) ok = false;
+            const okTile = tiles[i] === T.GRASS || (isVillage && land[i] && HOUSE_GROUND.has(tiles[i]));
+            if (!okTile || !inDisk(xx + 0.5, yy + 0.5, isVillage ? r + 2.2 : r - 0.3)) ok = false;
           } else if (isWaterTile(tiles[i])) ok = false;
         }
       }
       if (!ok) continue;
       const doorX = x + (w >> 1), doorY = y + h;
-      if (tiles[idx(doorX, doorY)] !== T.GRASS && tiles[idx(doorX, doorY)] !== T.COBBLE) continue;
-      addStructure({ kind: 'house', x, y, w, h, style: Math.floor(rng() * 1000), city: c.id });
+      if (tiles[idx(doorX, doorY)] !== T.GRASS && tiles[idx(doorX, doorY)] !== T.COBBLE && !(isVillage && HOUSE_GROUND.has(tiles[idx(doorX, doorY)]))) continue;
+      if (isVillage) for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) tiles[idx(xx, yy)] = T.GRASS;
+      const hs = addStructure({ kind: 'house', x, y, w, h, style: Math.floor(rng() * 1000), [isVillage ? 'village' : 'city']: c.id });
       tiles[idx(doorX, doorY)] = T.COBBLE;
+      reserved[idx(doorX, doorY)] = 1;
+      if (inb(doorX, doorY + 1)) reserved[idx(doorX, doorY + 1)] = 1;
+      // in villages the first houses are habitable: one may become the player's home, the others are for sale
+      if (isVillage && placed < 3) { hs.home = `${c.id}:${placed}`; homes.push(hs); }
       placed++;
     }
-    const missions = MISSIONS.filter((q) => q.giver.town === c.id).map((q) => q.id);
-    const npc = { x: cx + 2, y: cy + 1, dir: 'down', city: c.id, name: 'Abitante di ' + c.name, lines: c.npc, missions, seed: strHash(c.id + 'npc') };
+    const missions = MISSIONS.filter((q) => (isVillage ? q.giver.village : q.giver.town) === c.id).map((q) => q.id);
+    const freeSpot = (x, y) => inb(x, y) && structAt[idx(x, y)] < 0 && land[idx(x, y)] && !isWaterTile(tiles[idx(x, y)])
+      && structAt[idx(x, y - 1)] < 0 && !npcs.some((n) => n.x === x && n.y === y) && !(x === cx && y === cy + 1);
+    if (isVillage) {
+      // the village sign, readable from the tile below it
+      const sp = [[cx + 1, cy + 1], [cx - 1, cy + 1], [cx + 2, cy + 1], [cx - 2, cy + 1], [cx + 1, cy - 1], [cx - 1, cy - 1]]
+        .find(([x, y]) => freeSpot(x, y) && freeSpot(x, y + 1)) || [cx, cy - 1];
+      addStructure({ kind: 'sign', x: sp[0], y: sp[1], w: 1, h: 1, village: c.id });
+      tiles[idx(sp[0], sp[1] + 1)] = T.COBBLE;
+    }
+    const np = isVillage ? (spiral(cx - 1, cy + 1, 4, (x, y) => freeSpot(x, y) && structAt[idx(x, y + 1)] < 0) || [cx - 1, cy + 1]) : [cx + 2, cy + 1];
+    const npc = { x: np[0], y: np[1], dir: 'down', [isVillage ? 'village' : 'city']: c.id, name: 'Abitante di ' + c.name, lines: c.npc, missions, seed: strHash(c.id + 'npc') };
     npcs.push(npc);
     c.spawn = { x: cx, y: cy + 1 };
-  }
+  };
+  for (const c of cities) buildSettlement(c);
+  for (const v of villages) buildSettlement(v);
 
   // ---------- 9. sites
   const sites = SITES.map((s) => ({ ...s }));
@@ -356,7 +393,7 @@ export function generateWorld() {
 
   // ---------- 10. routes (A* over a terrain cost field, carved as dirt roads)
   const nodes = {};
-  for (const c of cities) nodes[c.id] = { x: c.x, y: c.y + 1 };
+  for (const c of [...cities, ...villages]) nodes[c.id] = { x: c.x, y: c.y + 1 };
   for (const s of sites) nodes[s.id] = s.entrance;
 
   const baseCost = (i, allowWater) => {
@@ -377,7 +414,8 @@ export function generateWorld() {
 
   // low-frequency "difficulty" field so roads wind around instead of running straight
   const windy = new Float32Array(N);
-  for (let i = 0; i < N; i++) windy[i] = Math.max(0, fbm((i % W) * 0.09, ((i / W) | 0) * 0.09, SEED + 13, 3) - 0.4) * 5;
+  const wf = 0.09 / SCALE;
+  for (let i = 0; i < N; i++) windy[i] = Math.max(0, fbm((i % W) * wf, ((i / W) | 0) * wf, SEED + 13, 3) - 0.4) * 5;
   const gScore = new Float32Array(N);
   const came = new Int32Array(N);
   const closed = new Uint8Array(N);
@@ -421,7 +459,7 @@ export function generateWorld() {
         if (closed[j]) continue;
         let c = j === t ? 1 : baseCost(j, allowWater);
         if (c === Infinity) continue;
-        c += hash2(nx, ny, SEED + 9) * 0.4 + windy[j] + Math.abs(elev[j] - elev[i]) * 25;
+        c += hash2(nx, ny, SEED + 9) * 0.4 + windy[j] + Math.abs(elev[j] - elev[i]) * 25 * SCALE;
         const g = gScore[i] + c;
         if (g < gScore[j]) {
           gScore[j] = g; came[j] = i;
@@ -466,6 +504,17 @@ export function generateWorld() {
 
   // ---------- 11. scatter vegetation & rocks
   const galluraY = latToY(40.72), galluraX = lonToX(8.95);
+  const settlements = [...cities, ...villages];
+  // prickly pears grow as hedges around the inhabited places
+  const ficoZone = new Uint8Array(N);
+  for (const c of settlements) {
+    const R = c.size + 6;
+    for (let y = c.y - R; y <= c.y + R; y++) for (let x = c.x - R; x <= c.x + R; x++) {
+      const d2 = (x - c.x) ** 2 + (y - c.y) ** 2;
+      if (inb(x, y) && d2 <= R * R && d2 > (c.size + 2) ** 2) ficoZone[idx(x, y)] = 1;
+    }
+  }
+  const of = 0.05 / SCALE;
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
       const i = idx(x, y);
@@ -473,14 +522,17 @@ export function generateWorld() {
       const t = tiles[i];
       const r = hash2(x, y, SEED + 11);
       const gallura = y < galluraY && x > galluraX;
-      const coastal = distSea[i] >= 0 && distSea[i] <= 4;
+      const coastal = distSea[i] >= 0 && distSea[i] <= 4 * SCALE;
       const tree = gallura ? O.CORK : coastal ? O.PINE : O.OAK;
+      // olive groves on the low hills
+      const grove = elev[i] < 0.38 && fbm(x * of, y * of, SEED + 31, 2) > 0.6;
       let o = 0;
       switch (t) {
         case T.FOREST: o = r < 0.55 ? tree : r < 0.63 ? O.BUSH : 0; break;
-        case T.GRASS: case T.TALLGRASS: case T.FLOWERS: o = r < 0.025 ? tree : r < 0.06 ? O.BUSH : 0; break;
-        case T.HILL: o = r < 0.07 ? tree : r < 0.15 ? O.BUSH : (gallura && r < 0.2) ? O.BOULDER : 0; break;
-        case T.ROCK: o = r < 0.08 ? O.BOULDER : r < 0.11 ? O.BUSH : 0; break;
+        case T.GRASS: case T.TALLGRASS: case T.FLOWERS:
+          o = ficoZone[i] && r < 0.05 ? O.FICO : grove && r < 0.09 ? O.OLIVE : r < 0.025 ? tree : r < 0.06 ? O.BUSH : 0; break;
+        case T.HILL: o = grove && r < 0.1 ? O.OLIVE : r < 0.07 ? tree : r < 0.15 ? O.BUSH : (gallura && r < 0.2) ? O.BOULDER : 0; break;
+        case T.ROCK: o = r < 0.09 ? O.BOULDER : r < 0.12 ? O.BUSH : 0; break;
         case T.SAND: o = distSea[i] >= 2 && r < 0.05 ? O.PINE : r < 0.065 ? O.PALM : 0; break;
         case T.MARSH: o = r < 0.025 ? O.FLAMINGO : 0; break;
         default: o = 0;
@@ -509,6 +561,126 @@ export function generateWorld() {
     npcs.push(npc);
   }
 
+  // ---------- 11c. ambient people and animals: some people can talk, most just live their lives
+  const animals = [];
+  const rngA = mulberry32(SEED + 4242);
+  const taken = new Set(npcs.map((n) => idx(n.x, n.y)));
+  const keepFree = new Set();
+  for (const st of structures) if (['shop', 'house', 'sign', 'emporio', 'mestieri'].includes(st.kind)) keepFree.add(idx(st.x + (st.w >> 1), st.y + st.h));
+  for (const st of sites) { keepFree.add(idx(st.entrance.x, st.entrance.y)); keepFree.add(idx(st.entrance.x, st.entrance.y + 1)); }
+  const spawnOk = (x, y) => {
+    if (!inb(x, y)) return false;
+    const i = idx(x, y), t = tiles[i];
+    return !TILE_INFO[t].solid && !TILE_INFO[t].water && !obj[i] && structAt[i] < 0 && !taken.has(i) && !keepFree.has(i)
+      && !(y > 0 && structAt[i - W] >= 0);
+  };
+  const nearSettlement = (x, y, pad) => settlements.some((c) => (x - c.x) ** 2 + (y - c.y) ** 2 <= (c.size + pad) ** 2);
+  const PASTURE = new Set([T.GRASS, T.TALLGRASS, T.FLOWERS, T.HILL]);
+  const DIRS = ['down', 'left', 'right', 'up'];
+  const randTile = () => { const x = 2 + Math.floor(rngA() * (W - 4)), y = 2 + Math.floor(rngA() * (H - 4)); return [x, y, idx(x, y)]; };
+  const addPerson = (x, y, role, wander, pTalk, extra = {}) => {
+    taken.add(idx(x, y));
+    const p = { x, y, dir: DIRS[Math.floor(rngA() * 4)], home: { x, y }, wander, role, ambient: true, talk: rngA() < pTalk, seed: Math.floor(rngA() * 1e9), ...extra };
+    npcs.push(p);
+    return p;
+  };
+  const addAnimal = (x, y, kind, wander, extra = {}) => {
+    taken.add(idx(x, y));
+    const a = { x, y, dir: rngA() < 0.5 ? 'left' : 'right', home: { x, y }, wander, kind, seed: Math.floor(rngA() * 1e9), ...extra };
+    animals.push(a);
+    return a;
+  };
+  // a group of animals around (x, y)
+  const herd = (x, y, kind, n, spread, wander, okTile, extra) => {
+    let placed = 0;
+    for (let tries = 0; placed < n && tries < n * 12; tries++) {
+      const sx = x + Math.round((rngA() - 0.5) * spread), sy = y + Math.round((rngA() - 0.5) * spread);
+      if (!spawnOk(sx, sy) || !okTile(tiles[idx(sx, sy)])) continue;
+      const a = addAnimal(sx, sy, kind, wander, extra);
+      a.home = { x, y };
+      placed++;
+    }
+    return placed;
+  };
+  // townsfolk
+  for (const c of settlements) {
+    const n = c.village ? 3 : 4 + Math.floor(c.size / 2);
+    for (let k = 0, tries = 0; k < n && tries < 80; tries++) {
+      const a = rngA() * Math.PI * 2, d = rngA() * (c.size - 1);
+      const x = Math.round(c.x + Math.cos(a) * d), y = Math.round(c.y + Math.sin(a) * d);
+      if (!spawnOk(x, y)) continue;
+      addPerson(x, y, 'paesano', rngA() < 0.75 ? c.size - 1 : 0, 0.4, { [c.village ? 'village' : 'city']: c.id });
+      k++;
+    }
+    // hens in the courtyards, and a donkey in some villages
+    herd(c.x, c.y, 'gallina', c.village ? 3 : 2, c.size * 1.6, 3, () => true, { place: c.id });
+    if (c.village && rngA() < 0.6) herd(c.x, c.y, 'asino', 1, c.size * 2 + 4, 3, (t) => PASTURE.has(t), { place: c.id });
+  }
+  // travellers along the roads
+  const roadTiles = [];
+  for (let i = 0; i < N; i++) if (tiles[i] === T.PATH) roadTiles.push(i);
+  const travellers = [];
+  for (let k = 0; k < 8000 && travellers.length < 90; k++) {
+    const i = roadTiles[Math.floor(rngA() * roadTiles.length)];
+    const x = i % W, y = (i / W) | 0;
+    if (!spawnOk(x, y) || nearSettlement(x, y, 4) || travellers.some((q) => Math.abs(q.x - x) + Math.abs(q.y - y) < 24)) continue;
+    travellers.push(addPerson(x, y, 'viandante', 10, 0.5, { onPath: true }));
+  }
+  // shepherds with their flocks
+  const shepherds = [];
+  for (let k = 0; k < 20000 && shepherds.length < 60; k++) {
+    const [x, y, i] = randTile();
+    if (!PASTURE.has(tiles[i]) || distSea[i] < 6 || !spawnOk(x, y) || nearSettlement(x, y, 12)) continue;
+    if (shepherds.some((q) => Math.abs(q.x - x) + Math.abs(q.y - y) < 28)) continue;
+    shepherds.push(addPerson(x, y, 'pastore', 3, 0.6));
+    herd(x, y, 'pecora', 3 + Math.floor(rngA() * 4), 8, 5, (t) => PASTURE.has(t));
+  }
+  // goats on the rocky hills
+  const goatHerds = [];
+  for (let k = 0; k < 20000 && goatHerds.length < 34; k++) {
+    const [x, y, i] = randTile();
+    if ((tiles[i] !== T.ROCK && tiles[i] !== T.HILL) || elev[i] < 0.35 || !spawnOk(x, y) || nearSettlement(x, y, 8)) continue;
+    if (goatHerds.some((q) => Math.abs(q[0] - x) + Math.abs(q[1] - y) < 26)) continue;
+    if (herd(x, y, 'capra', 3 + Math.floor(rngA() * 3), 7, 5, (t) => t === T.ROCK || t === T.HILL || t === T.GRASS)) goatHerds.push([x, y]);
+  }
+  // wild animals: they wander farther and keep away from people (shy)
+  const wild = (kind, count, okAt, wander, group = 1) => {
+    for (let k = 0, made = 0; k < 40000 && made < count; k++) {
+      const [x, y, i] = randTile();
+      if (!spawnOk(x, y) || nearSettlement(x, y, 6) || !okAt(x, y, i)) continue;
+      made += herd(x, y, kind, group, 5, wander, (t) => !TILE_INFO[t].water, { wild: true });
+    }
+  };
+  const near = (lon, lat, km) => { const X = lonToX(lon), Y = latToY(lat), R = kmToTiles(km); return (x, y) => (x - X) ** 2 + (y - Y) ** 2 <= R * R; };
+  wild('lepre', 130, (x, y, i) => PASTURE.has(tiles[i]), 7);
+  wild('pernice', 80, (x, y, i) => tiles[i] === T.TALLGRASS || tiles[i] === T.HILL || tiles[i] === T.FLOWERS, 5, 2);
+  wild('cinghiale', 60, (x, y, i) => tiles[i] === T.FOREST, 6);
+  wild('muflone', 44, (x, y, i) => (tiles[i] === T.ROCK || tiles[i] === T.HILL) && elev[i] > 0.45, 7, 2);
+  const arcosu = near(8.83, 39.17, 14), setteFratelli = near(9.42, 39.30, 14);
+  wild('cervo', 30, (x, y, i) => (arcosu(x, y) || setteFratelli(x, y)) && (tiles[i] === T.FOREST || tiles[i] === T.HILL || tiles[i] === T.GRASS), 7, 2);
+  const giara = near(8.96, 39.755, 5);
+  wild('cavallino', 20, (x, y, i) => giara(x, y) && PASTURE.has(tiles[i]), 6, 3);
+  // fishermen on the beaches, facing the sea
+  const fishers = [];
+  const seaDir = (x, y) => [['up', 0, -1], ['down', 0, 1], ['left', -1, 0], ['right', 1, 0]]
+    .find(([, dx, dy]) => inb(x + dx, y + dy) && (tiles[idx(x + dx, y + dy)] === T.SHALLOW || tiles[idx(x + dx, y + dy)] === T.DEEP));
+  for (let k = 0; k < 40000 && fishers.length < 30; k++) {
+    const x = 1 + Math.floor(rngA() * (W - 2)), y = 1 + Math.floor(rngA() * (H - 2));
+    if (tiles[idx(x, y)] !== T.SAND || !spawnOk(x, y)) continue;
+    const sd = seaDir(x, y);
+    if (!sd || fishers.some((q) => Math.abs(q.x - x) + Math.abs(q.y - y) < 30)) continue;
+    const p = addPerson(x, y, 'pescatore', 0, 0.5);
+    p.dir = sd[0];
+    fishers.push(p);
+  }
+  // visitors at the sites
+  for (const st of sites) {
+    if (rngA() > 0.5) continue;
+    const e = st.entrance;
+    const p = spiral(e.x - 2, e.y + 1, 4, (x, y) => spawnOk(x, y) && tiles[idx(x, y)] !== T.PATH);
+    if (p) addPerson(p[0], p[1], 'pellegrino', 2, 0.5);
+  }
+
   // ---------- 12. collision + water foam mask
   const solid = new Uint8Array(N);
   const foam = new Uint8Array(N);
@@ -527,18 +699,42 @@ export function generateWorld() {
       }
     }
   }
+  // every door of a village must be reachable on foot from the square (people and animals move, so they don't count)
+  for (const v of villages) {
+    const R = v.size + 8, seen = new Set([idx(v.x, v.y + 1)]), q = [[v.x, v.y + 1]];
+    while (q.length) {
+      const [x, y] = q.pop();
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy, j = idx(nx, ny);
+        if (!inb(nx, ny) || seen.has(j) || solid[j] || Math.abs(nx - v.x) > R || Math.abs(ny - v.y) > R) continue;
+        seen.add(j); q.push([nx, ny]);
+      }
+    }
+    for (const st of structures) {
+      if (st.village !== v.id || st.kind === 'sign') continue;
+      if (seen.has(idx(st.x + (st.w >> 1), st.y + st.h))) continue;
+      if (st.home) { homes.splice(homes.indexOf(st), 1); delete st.home; }
+      log.push(`${v.id}: unreachable ${st.kind}`);
+    }
+  }
   for (const n of npcs) solid[idx(n.x, n.y)] = 1;
+  for (const a of animals) solid[idx(a.x, a.y)] = 1;
 
   const world = {
-    W, H, tiles, obj, elev, region, solid, structAt, structures, cities, sites, npcs, routes, foam, distSea,
+    W, H, tiles, obj, elev, region, solid, structAt, structures, cities, villages, sites, npcs, animals, homes, routes, foam, distSea,
     regionNames: REGIONS.map((r) => r.name), log, genMs: 0,
     idx, inb,
     isSolid(x, y) { return !inb(x, y) || solid[idx(x, y)] === 1; },
     tileAt(x, y) { return inb(x, y) ? tiles[idx(x, y)] : T.DEEP; },
     regionAt(x, y) { if (!inb(x, y)) return null; const r = region[idx(x, y)]; return r === 255 ? null : REGIONS[r].name; },
     cityAt(x, y) { return cities.find((c) => (x - c.x) ** 2 + (y - c.y) ** 2 <= (c.size + 1) ** 2) || null; },
+    villageAt(x, y) { return villages.find((c) => (x - c.x) ** 2 + (y - c.y) ** 2 <= (c.size + 1) ** 2) || null; },
+    // any inhabited place with food (town or village)
+    placeAt(x, y) { return this.cityAt(x, y) || this.villageAt(x, y); },
+    village(id) { return villages.find((v) => v.id === id); },
     site(id) { return sites.find((s) => s.id === id); },
     city(id) { return cities.find((c) => c.id === id); },
+    home(key) { return homes.find((h) => h.home === key); },
   };
   world.genMs = Date.now() - t0;
   return world;

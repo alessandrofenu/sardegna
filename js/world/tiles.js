@@ -24,7 +24,8 @@ export const TILE_INFO = [
   { name: 'stagno', solid: true, water: true, map: '#6aa9ad' },
 ];
 
-export const O = { NONE: 0, OAK: 1, PINE: 2, CORK: 3, BUSH: 4, BOULDER: 5, PALM: 6, FLAMINGO: 7 };
+export const O = { NONE: 0, OAK: 1, PINE: 2, CORK: 3, BUSH: 4, BOULDER: 5, PALM: 6, FLAMINGO: 7, OLIVE: 8, FICO: 9 };
+export const O_NAME = Object.fromEntries(Object.entries(O).map(([k, v]) => [v, k]));
 export const OBJ_INFO = [
   { name: '' },
   { name: 'leccio', solid: true },
@@ -34,6 +35,8 @@ export const OBJ_INFO = [
   { name: 'granito', solid: true },
   { name: 'palma nana', solid: true },
   { name: 'fenicottero', solid: false },
+  { name: 'olivo', solid: true },
+  { name: 'fico d\'India', solid: true },
 ];
 
 // Landmark footprints in tiles [w, h]: the solid base. Sprites extend upward from it.
@@ -42,4 +45,5 @@ export const LANDMARK_FOOT = {
   villaggio: [5, 3], tomba: [5, 2], altare: [4, 3], domus: [3, 2], grotta: [3, 2], rovine: [4, 2],
   terme: [4, 2], giganti: [3, 1], menhir: [4, 1], chiesa: [3, 3], rocce: [3, 2], maschera: [2, 1],
   murales: [3, 1], gola: [4, 2], vetta: [2, 1], sorgente: [3, 2], spiaggia: [1, 1],
+  castello: [5, 3], torre: [2, 2], miniera: [4, 2],
 };

@@ -5,7 +5,7 @@ const DIR_KEYS = {
 };
 const ACTION_KEYS = {
   KeyE: 'interact', Space: 'interact', Enter: 'interact', NumpadEnter: 'interact',
-  KeyM: 'map', KeyJ: 'journal', KeyQ: 'ability', Escape: 'escape', KeyH: 'help', KeyF: 'eat',
+  KeyM: 'map', KeyJ: 'journal', KeyQ: 'ability', Escape: 'escape', KeyH: 'help', KeyF: 'eat', KeyI: 'inventory',
 };
 
 export class Input {

@@ -1,7 +1,6 @@
 // Food shop: buy typical Sardinian food, eat it now or keep it in the bisaccia.
 import { FOODS, SHOP_TYPES, shopMenu } from '../data/foods.js';
 import { iconURL } from '../gfx/icons.js';
-import { BAG_MAX } from './hud.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -47,7 +46,7 @@ export class ShopOverlay {
     this.el.querySelector('.shop-wallet').innerHTML =
       `<span><img src="${iconURL('coin')}" alt=""> ${g.coins} monete</span>` +
       `<span><img src="${iconURL('pane')}" alt=""> Sazietà ${Math.round(g.hunger)}%</span>` +
-      `<span><img src="${iconURL('bag')}" alt=""> Bisaccia ${g.bag.length}/${BAG_MAX}</span>`;
+      `<span><img src="${iconURL('bag')}" alt=""> Bisaccia ${g.bag.length}/${g.bagMax}</span>`;
     this.$list.innerHTML = this.items.map((id, i) => {
       const f = FOODS[id];
       const poor = g.coins < f.price;
@@ -56,7 +55,7 @@ export class ShopOverlay {
         <div class="fd"><div class="fn">${esc(f.name)} <span class="ff">+${f.food} sazietà</span></div><div class="fdesc">${esc(f.desc)}</div></div>
         <div class="fb"><div class="fp${poor ? ' poor' : ''}"><img src="${iconURL('coin')}" alt="">${f.price}</div>
           <button class="btn small" data-act="eat" data-i="${i}" ${poor ? 'disabled' : ''}>Mangia</button>
-          ${f.portable ? `<button class="btn small" data-act="bag" data-i="${i}" ${poor || g.bag.length >= BAG_MAX ? 'disabled' : ''}>Bisaccia</button>` : ''}
+          ${f.portable ? `<button class="btn small" data-act="bag" data-i="${i}" ${poor || g.bag.length >= g.bagMax ? 'disabled' : ''}>Bisaccia</button>` : ''}
         </div></div>`;
     }).join('');
     for (const b of this.$list.querySelectorAll('button[data-act]')) {
@@ -73,7 +72,7 @@ export class ShopOverlay {
     if (g.coins < f.price) { this.$msg.textContent = `Ti servono ${f.price} monete. Esplora l'isola e completa missioni per guadagnarne!`; return; }
     if (mode === 'bag') {
       if (!f.portable) { this.$msg.textContent = 'Questo va mangiato caldo, qui e subito!'; return; }
-      if (g.bag.length >= BAG_MAX) { this.$msg.textContent = 'La tua bisaccia è piena.'; return; }
+      if (g.bag.length >= g.bagMax) { this.$msg.textContent = 'La tua bisaccia è piena.'; return; }
       g.spend(f.price);
       g.bag.push(id);
       this.$msg.textContent = `${f.name} nella bisaccia. Premi F per mangiarlo durante il viaggio.`;

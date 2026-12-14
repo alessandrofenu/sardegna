@@ -1,6 +1,7 @@
 // Full-island map (M). Shows towns (teleport hubs), sites (discovered or "?") and the player.
 import { TILE_INFO, T } from '../world/tiles.js';
 import { hexToRgb } from '../gfx/pixel.js';
+import { icon } from '../gfx/icons.js';
 
 const SCALE = 2; // base map pixels per tile
 
@@ -19,10 +20,12 @@ export class MapOverlay {
         <div class="map-side pixel-box">
           <h2>Sardigna</h2>
           <p class="hungry-msg">Hai troppa fame per camminare! Scegli una città dove andare a mangiare.</p>
-          <p class="muted">Viaggia verso una città: clicca sulla mappa o scegli dalla lista. In ogni città trovi panetterie e trattorie.</p>
+          <p class="muted">Viaggia verso una città o verso casa tua: clicca sulla mappa o scegli dalla lista. In città e nei paesi trovi panetterie e trattorie.</p>
           <div class="city-list"></div>
           <div class="legend">
             <div><span class="lg city"></span> Città (teletrasporto)</div>
+            <div><span class="lg village"></span> Paese</div>
+            <div><span class="lg home"></span> Casa tua (teletrasporto)</div>
             <div><span class="lg site"></span> Sito scoperto</div>
             <div><span class="lg unk">?</span> Sito misterioso</div>
             <div><span class="lg you"></span> Tu sei qui</div>
@@ -41,19 +44,32 @@ export class MapOverlay {
     this.$list = this.el.querySelector('.city-list');
     this.el.querySelector('.close-btn').addEventListener('click', () => this.close());
     this.el.addEventListener('pointerdown', (e) => { if (e.target === this.el && !this.forced) this.close(); });
-    this.cities = [...world.cities].sort((a, b) => a.name.localeCompare(b.name));
+    this.buildList();
+    this.canvas.addEventListener('mousemove', (e) => this.onMove(e));
+    this.canvas.addEventListener('mouseleave', () => { this.hover = null; this.$tip.style.display = 'none'; });
+    this.canvas.addEventListener('click', (e) => this.onClick(e));
+    this.buildBase();
+  }
+
+  // destinations: the towns, then the player's houses (not when starving: houses have no food)
+  buildList() {
+    const w = this.world;
+    this.cities = [...w.cities].sort((a, b) => a.name.localeCompare(b.name)).map((c) => ({ id: c.id, name: c.name, x: c.x, y: c.y }));
+    if (!this.forced) {
+      for (const key of this.game.homes) {
+        const h = w.home(key);
+        if (h) this.cities.push({ id: 'home:' + key, name: '🏠 Casa · ' + w.village(h.village).name, x: h.x + (h.w >> 1), y: h.y + h.h, home: true });
+      }
+    }
+    this.$list.innerHTML = '';
     for (const c of this.cities) {
       const b = document.createElement('button');
-      b.className = 'city-btn';
+      b.className = 'city-btn' + (c.home ? ' home' : '');
       b.textContent = c.name;
       b.addEventListener('click', () => this.travel(c));
       b.addEventListener('mouseenter', () => { this.sel = this.cities.indexOf(c); });
       this.$list.appendChild(b);
     }
-    this.canvas.addEventListener('mousemove', (e) => this.onMove(e));
-    this.canvas.addEventListener('mouseleave', () => { this.hover = null; this.$tip.style.display = 'none'; });
-    this.canvas.addEventListener('click', (e) => this.onClick(e));
-    this.buildBase();
   }
 
   buildBase() {
@@ -106,6 +122,7 @@ export class MapOverlay {
   open(opts = {}) {
     this.forced = !!opts.forced;
     this.el.classList.toggle('forced', this.forced);
+    this.buildList();
     this.isOpen = true;
     this.el.classList.add('open');
     this.layout();
@@ -162,23 +179,25 @@ export class MapOverlay {
     const [tx, ty] = this.toTile(e);
     const r = 7 * (this.world.W / this.cssW);
     let best = null, bd = r * r;
-    for (const c of this.world.cities) { const d = (c.x - tx) ** 2 + (c.y - ty) ** 2; if (d < bd * 1.6) { bd = d; best = { type: 'city', c }; } }
+    for (const c of this.cities) { const d = (c.x - tx) ** 2 + (c.y - ty) ** 2; if (d < bd * 1.6) { bd = d; best = { type: 'city', c }; } }
     if (!best) for (const s of this.world.sites) { const d = (s.x - tx) ** 2 + (s.y - ty) ** 2; if (d < bd) { bd = d; best = { type: 'site', s }; } }
+    if (!best) for (const v of this.world.villages) { const d = (v.x - tx) ** 2 + (v.y - ty) ** 2; if (d < bd) { bd = d; best = { type: 'village', v }; } }
     return best;
   }
 
   onMove(e) {
     this.hover = this.pick(e);
     if (!this.hover) { this.$tip.style.display = 'none'; this.canvas.style.cursor = 'default'; return; }
-    const known = this.hover.type === 'city' || this.game.discovered.has(this.hover.s.id);
-    const text = this.hover.type === 'city' ? `${this.hover.c.name} — clicca per viaggiare`
-      : known ? this.hover.s.name : `??? (${this.world.regionAt(Math.round(this.hover.s.x), Math.round(this.hover.s.y)) || 'Sardegna'})`;
+    const hv = this.hover;
+    const text = hv.type === 'city' ? `${hv.c.name} — clicca per viaggiare`
+      : hv.type === 'village' ? `${hv.v.name} (paese: forno, emporio, mestieri)`
+        : this.game.discovered.has(hv.s.id) ? hv.s.name : `??? (${this.world.regionAt(Math.round(hv.s.x), Math.round(hv.s.y)) || 'Sardegna'})`;
     this.$tip.textContent = text;
     this.$tip.style.display = 'block';
     const fr = this.canvas.parentElement.getBoundingClientRect();
     this.$tip.style.left = e.clientX - fr.left + 12 + 'px';
     this.$tip.style.top = e.clientY - fr.top - 8 + 'px';
-    this.canvas.style.cursor = this.hover.type === 'city' ? 'pointer' : 'help';
+    this.canvas.style.cursor = hv.type === 'city' ? 'pointer' : 'help';
     if (this.hover.type === 'city') this.sel = this.cities.indexOf(this.hover.c);
   }
 
@@ -213,6 +232,29 @@ export class MapOverlay {
         g.fillText('?', x, y + 0.3 * u);
       }
     }
+    // villages
+    g.textBaseline = 'middle';
+    g.font = `${Math.round(5.5 * u)}px "VT323", monospace`;
+    for (const v of w.villages) {
+      const x = Math.round(v.x * k), y = Math.round(v.y * k), s = 1.6 * u;
+      g.fillStyle = '#2b1d14'; g.fillRect(x - s - u * 0.6, y - s - u * 0.6, (s + u * 0.6) * 2, (s + u * 0.6) * 2);
+      g.fillStyle = '#e8dcc0'; g.fillRect(x - s, y - s, s * 2, s * 2);
+      g.fillStyle = '#b5542f'; g.fillRect(x - s, y - s, s * 2, s * 0.8);
+      const left = v.x > w.W * 0.7;
+      g.textAlign = left ? 'right' : 'left';
+      const tx = left ? x - s - 2 * u : x + s + 2 * u;
+      g.lineWidth = 2.5 * dpr; g.strokeStyle = '#2b1d14'; g.strokeText(v.name, tx, y);
+      g.fillStyle = '#e8dcc0'; g.fillText(v.name, tx, y);
+    }
+    // the player's houses
+    for (const key of this.game.homes) {
+      const h = w.home(key);
+      if (!h) continue;
+      const x = Math.round((h.x + 1) * k), y = Math.round(h.y * k) - 7 * u, s = 4 * u;
+      g.fillStyle = '#2b1d14'; g.fillRect(x - s - u, y - s - u, (s + u) * 2, (s + u) * 2);
+      g.fillStyle = '#7cd07a'; g.fillRect(x - s, y - s, s * 2, s * 2);
+      g.drawImage(icon('house'), x - s, y - s, s * 2, s * 2);
+    }
     // missions
     for (const mk of this.game.missionMarkers()) {
       const x = Math.round(mk.x * k), y = Math.round(mk.y * k);
@@ -230,9 +272,9 @@ export class MapOverlay {
     // towns
     g.font = `${Math.round(7.5 * u)}px "VT323", monospace`;
     g.textBaseline = 'middle';
-    w.cities.forEach((c) => {
+    this.cities.filter((c) => !c.home).forEach((c) => {
       const x = Math.round(c.x * k), y = Math.round(c.y * k);
-      const selected = this.cities[this.sel] === c;
+      const selected = this.cities[this.sel]?.id === c.id;
       const s = selected ? 4 * u : 3 * u;
       g.fillStyle = '#2b1d14'; g.fillRect(x - s - u, y - s - u, (s + u) * 2, (s + u) * 2);
       g.fillStyle = selected ? (Math.floor(time * 4) % 2 ? '#ffffff' : '#f2c14e') : '#f4ecd8';

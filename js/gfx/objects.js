@@ -86,6 +86,30 @@ function flamingo(frame) {
   return c;
 }
 
+function olive(seed) {
+  const [c, g] = makeCanvas(16, 22);
+  const r = mulberry32(seed);
+  shadow(g, 8, 19, 6, 2);
+  // gnarled, twisted trunk
+  rect(g, 6, 11, 4, 10, '#2e2116'); rect(g, 7, 11, 2, 9, '#8a7a62'); px(g, 6, 14, '#6a5a44'); px(g, 9, 16, '#6a5a44');
+  rect(g, 5, 10, 2, 3, '#2e2116'); px(g, 5, 11, '#8a7a62'); rect(g, 9, 9, 2, 3, '#2e2116'); px(g, 10, 10, '#8a7a62');
+  blob(g, [{ x: 8, y: 6.5, rx: 7.5, ry: 5 }, { x: 4, y: 9, rx: 3.6, ry: 3 }, { x: 12, y: 9, rx: 3.6, ry: 3 }],
+    { outline: '#2a3a24', dark: '#4e6648', mid: '#6a845c', light: '#8aa27a', hi: '#a8bc96' }, r, { w: 16, h: 22 });
+  for (let k = 0; k < 4; k++) px(g, 3 + Math.floor(r() * 10), 4 + Math.floor(r() * 6), '#3a3a2a');
+  return c;
+}
+
+function fico(seed) {
+  const [c, g] = makeCanvas(16, 20);
+  const r = mulberry32(seed);
+  shadow(g, 8, 18, 6, 1);
+  const pad = { outline: '#1e3a1a', dark: '#3e7a36', mid: '#52924a', light: '#68aa5c', hi: '#86c070' };
+  blob(g, [{ x: 8, y: 14, rx: 3.6, ry: 4.5 }, { x: 4.5, y: 10, rx: 3, ry: 3.8 }, { x: 11.5, y: 9.5, rx: 3, ry: 3.8 }, { x: 8, y: 6, rx: 2.8, ry: 3.4 }], pad, r, { w: 16, h: 20 });
+  for (let k = 0; k < 10; k++) px(g, 3 + Math.floor(r() * 11), 4 + Math.floor(r() * 13), '#d8e8b0');
+  for (const [x, y] of [[4, 6], [12, 5], [7, 2], [9, 3], [14, 8]]) { rect(g, x, y, 2, 2, '#2a1a12'); px(g, x, y, '#e8506a'); px(g, x + 1, y, '#f88a6a'); }
+  return c;
+}
+
 export function buildObjectArt() {
   const v = (fn) => [0, 1, 2].map((k) => fn(k));
   return {
@@ -96,6 +120,8 @@ export function buildObjectArt() {
     [O.BOULDER]: v((k) => boulder(500 + k)),
     [O.PALM]: v((k) => palm(600 + k)),
     [O.FLAMINGO]: [flamingo(0), flamingo(1)],
+    [O.OLIVE]: v((k) => olive(700 + k)),
+    [O.FICO]: v((k) => fico(800 + k)),
   };
 }
 
@@ -193,5 +219,28 @@ export function makeShop(awning, iconName, style) {
   rect(g, 14, wallTop - 18, 20, 18, '#f3e6c4');
   rect(g, 14, wallTop - 18, 20, 1, '#fff8e4');
   g.drawImage(icon(iconName), 16, wallTop - 17);
+  return c;
+}
+
+// A habitable house of a village: a plain house with a wooden name plate and a lantern by the door.
+export function makeHomeHouse(w, h, style) {
+  const c = makeHouse(w, h, style);
+  const g = c.getContext('2d');
+  const H = c.height, dx = (w >> 1) * 16 + 4;
+  rect(g, dx + 10, H - 13, 5, 4, '#3b2a1a'); rect(g, dx + 11, H - 12, 3, 2, '#d8b060');
+  rect(g, dx - 4, H - 15, 3, 4, '#2b1d14'); rect(g, dx - 3, H - 14, 1, 2, '#ffd870');
+  rect(g, dx, H - 1, 8, 1, '#8a3a2a');
+  return c;
+}
+
+// Village emporio (buys everything) and Casa dei Mestieri: shop-like buildings with their own sign.
+export function makeEmporio(style) { return makeShop(['#3a5a8a', '#f3e6c4'], 'emporio', style); }
+export function makeMestieri(style) {
+  const c = makeShop(['#6a4a2a', '#d8b070'], 'mestieri', style);
+  const g = c.getContext('2d');
+  const H = c.height;
+  // a woodpile and a basket by the wall
+  rect(g, 37, H - 8, 9, 6, '#3b2a1a'); for (let k = 0; k < 3; k++) { rect(g, 38, H - 7 + k * 2, 7, 1, '#a8763e'); px(g, 38 + k * 2, H - 7 + k * 2, '#d8b070'); }
+  rect(g, 2, H - 7, 7, 5, '#3b2a1a'); rect(g, 3, H - 6, 5, 3, '#d8b070'); px(g, 4, H - 5, '#a8763e'); px(g, 6, H - 5, '#a8763e');
   return c;
 }

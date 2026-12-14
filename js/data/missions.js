@@ -1,6 +1,7 @@
 // History missions. Flow: talk to the giver -> go to the site(s) and press E there to read
 // the mission note (clue) -> go back to the giver -> answer the question (the answer is in the clue).
-// giver: { town } uses the town's inhabitant; { site, name } places a new character next to that site.
+// giver: { town } / { village } uses the inhabitant; { site, name } places a new character next to that site.
+// steps: { site, clue } is read at the monument, { village, clue } on the village sign.
 
 export const MISSIONS = [
   {
@@ -403,10 +404,183 @@ export const MISSIONS = [
     question: { q: 'Da dove viene, secondo la leggenda, il nome Saccargia?', options: ['Da un santo', 'Da una vacca pezzata', 'Da un fiume', 'Da un re pisano'], answer: 1 },
     outro: 'Proprio così. La basilica fu consacrata nel 1116.',
   },
+  // ---------------------------------------------------------------- v0.4: villages, castles, mines
+  // A step can also be { village, clue }: the clue is read on the village sign (E).
+  {
+    id: 'neve_aritzo', giver: { town: 'cagliari' }, reward: 45,
+    title: 'La neve d\'estate',
+    intro: ['D\'estate a Cagliari fa un gran caldo. Eppure, secoli fa, qui si mangiavano sorbetti fatti con la neve!', 'Da dove arrivava? Vai ad Aritzo, in Barbagia, e leggi il cartello del paese.'],
+    steps: [{ village: 'aritzo', clue: 'Per secoli gli aritzesi raccolsero la neve d\'inverno e la pressarono in grandi fosse coperte di paglia e felci. D\'estate la caricavano sui carri e la vendevano in tutta l\'isola, fino a Cagliari, per fare sorbetti e conservare i cibi.' }],
+    question: { q: 'Che cosa vendevano d\'estate i commercianti di Aritzo?', options: ['Sale', 'Neve', 'Sughero', 'Pesce'], answer: 1 },
+    outro: 'Proprio la neve! Ancora oggi ad Aritzo si prepara la carapigna, un sorbetto al limone.',
+  },
+  {
+    id: 'sanluri_1409', giver: { town: 'oristano' }, reward: 45,
+    title: 'L\'ultima battaglia di Arborea',
+    intro: ['Il Giudicato di Arborea resistette agli Aragonesi più a lungo di tutti.', 'Ma un giorno d\'estate tutto cambiò. Vai a Sanluri e leggi il cartello del paese.'],
+    steps: [{ village: 'sanluri', clue: 'Il 30 giugno 1409, vicino a Sanluri, l\'esercito aragonese guidato da Martino il Giovane, re di Sicilia, sconfisse le truppe del Giudicato di Arborea. Nel 1420 l\'ultimo giudicato sardo fu venduto alla Corona d\'Aragona.' }],
+    question: { q: 'Chi vinse la battaglia di Sanluri del 1409?', options: ['I Pisani', 'Gli Aragonesi', 'I Genovesi', 'I Romani'], answer: 1 },
+    outro: 'Esatto. Così finì l\'indipendenza dei giudicati: per tre secoli la Sardegna fu aragonese e poi spagnola.',
+  },
+  {
+    id: 'arborea_1928', giver: { town: 'oristano' }, reward: 35,
+    title: 'Una città nata dalla palude',
+    intro: ['A sud di Oristano c\'era una grande palude. Oggi ci sono campi, canali e mucche.', 'Vai ad Arborea e scopri come si chiamava quando fu fondata.'],
+    steps: [{ village: 'arborea', clue: 'Arborea fu fondata nel 1928 sulle terre bonificate dello stagno di Sassu. All\'inizio si chiamava Mussolinia; i primi coloni arrivarono soprattutto dal Veneto e dal Friuli. Il nome attuale arrivò nel 1944.' }],
+    question: { q: 'Come si chiamava Arborea alla sua fondazione?', options: ['Mussolinia', 'Villa di Chiesa', 'Castelgenovese', 'Forum Traiani'], answer: 0 },
+    outro: 'Giusto. Nel 1944 prese il nome dell\'antico giudicato: Arborea.',
+  },
+  {
+    id: 'deledda', giver: { town: 'nuoro' }, reward: 45,
+    title: 'Canne al vento',
+    intro: ['Nuoro è la città di Grazia Deledda. Hai mai letto un suo libro?', 'Vai a Galtellì, il paese dove ambientò il suo romanzo più famoso, e leggi il cartello.'],
+    steps: [{ village: 'galtelli', clue: 'Grazia Deledda nacque a Nuoro nel 1871. A Galtellì ambientò il romanzo "Canne al vento" (1913). Nel 1926 vinse il Premio Nobel per la letteratura: è l\'unica scrittrice italiana ad averlo ricevuto.' }],
+    question: { q: 'Quale premio vinse Grazia Deledda nel 1926?', options: ['Il Premio Strega', 'Il Premio Nobel per la letteratura', 'Una medaglia olimpica', 'Il Leone d\'oro'], answer: 1 },
+    outro: 'Esatto! La sua casa natale, qui a Nuoro, oggi è un museo.',
+  },
+  {
+    id: 'buggerru', giver: { town: 'carbonia' }, reward: 45,
+    title: 'Lo sciopero dei minatori',
+    intro: ['Carbonia è nata per i minatori. E i minatori sardi hanno scritto una pagina importante della storia d\'Italia.', 'Vai a Buggerru, sulla costa, e leggi il cartello del paese.'],
+    steps: [{ village: 'buggerru', clue: 'Nel settembre 1904 a Buggerru i minatori scioperarono perché la direzione voleva ridurre la pausa per il pranzo. I soldati spararono sulla folla e morirono tre minatori. Dopo la strage, in tutta Italia si fece il primo sciopero generale della sua storia.' }],
+    question: { q: 'Che cosa seguì alla strage di Buggerru del 1904?', options: ['Una grande festa', 'Il primo sciopero generale d\'Italia', 'La chiusura di tutte le miniere', 'Un terremoto'], answer: 1 },
+    outro: 'Giusto. Il lavoro in miniera era durissimo: i minatori lottarono a lungo per i loro diritti.',
+  },
+  {
+    id: 'castelgenovese', giver: { town: 'sassari' }, reward: 40,
+    title: 'Un castello, tre nomi',
+    intro: ['Sulla costa a nord-est di Sassari c\'è un borgo arroccato su un promontorio, con un castello in cima.', 'Vai al castello di Castelsardo e scopri come si chiamava prima.'],
+    steps: [{ site: 'castelsardo', clue: 'Il castello fu costruito nel Medioevo dalla famiglia genovese dei Doria: il paese si chiamava Castelgenovese. Con gli Aragonesi diventò Castellaragonese e nel 1767, sotto i Savoia, Castelsardo.' }],
+    question: { q: 'Come si chiamava Castelsardo ai tempi dei Doria?', options: ['Castelgenovese', 'Castel di Castro', 'Villa di Chiesa', 'Turris Libisonis'], answer: 0 },
+    outro: 'Esatto. Tre nomi, tre dominatori: la storia della Sardegna in un solo paese.',
+  },
+  {
+    id: 'ugolino', giver: { town: 'iglesias' }, reward: 45,
+    title: 'Il conte di Dante',
+    intro: ['Il fondatore di Villa di Chiesa era un conte pisano molto potente... e molto sfortunato.', 'Vai al castello di Acquafredda, vicino a Siliqua, e scopri chi era.'],
+    steps: [{ site: 'acquafredda', clue: 'Il castello di Acquafredda, su un colle vulcanico vicino a Siliqua, appartenne al conte pisano Ugolino della Gherardesca. Ugolino finì imprigionato a Pisa e morì di fame in una torre con figli e nipoti: Dante lo racconta nel canto XXXIII dell\'Inferno.' }],
+    question: { q: 'In quale opera compare il conte Ugolino?', options: ['L\'Odissea', 'La Divina Commedia', 'I Promessi Sposi', 'Canne al vento'], answer: 1 },
+    outro: 'Giusto, nell\'Inferno di Dante. Dal castello di Acquafredda si vede tutta la valle del Cixerri.',
+  },
+  {
+    id: 'stintino', giver: { town: 'santateresa' }, reward: 45,
+    title: 'Il paese delle 45 famiglie',
+    intro: ['Dall\'altra parte del nord, sulla punta nord-ovest dell\'isola, c\'è un paese nato tutto in una volta.', 'Vai a Stintino e leggi il cartello del paese.'],
+    steps: [{ village: 'stintino', clue: 'Nel 1885 lo Stato trasformò l\'isola dell\'Asinara in una colonia penale e in una stazione di quarantena. Le 45 famiglie di pastori e pescatori che ci vivevano dovettero andarsene e fondarono Stintino, sulla costa di fronte.' }],
+    question: { q: 'Perché fu fondato Stintino?', options: ['Per una miniera d\'oro', 'Perché gli abitanti dell\'Asinara dovettero lasciare l\'isola', 'Per una festa religiosa', 'Per un porto romano'], answer: 1 },
+    outro: 'Esatto. Oggi l\'Asinara è un parco nazionale, famoso per i suoi asinelli bianchi.',
+  },
+  {
+    id: 'ampsicora', giver: { town: 'bosa' }, reward: 40,
+    title: 'La rivolta di Ampsicora',
+    intro: ['Prima dei Romani, la Sardegna era dei Cartaginesi. Non tutti accettarono il nuovo padrone.', 'Vai a Cuglieri, sul Montiferru, e leggi il cartello del paese.'],
+    steps: [{ village: 'cuglieri', clue: 'Vicino a Cuglieri sorgeva la città di Cornus. Nel 215 a.C. Ampsicora, un capo sardo alleato di Cartagine, guidò da qui la rivolta contro Roma, ma fu sconfitto. Da allora i Romani dominarono l\'isola per circa sette secoli.' }],
+    question: { q: 'Contro chi si ribellò Ampsicora nel 215 a.C.?', options: ['Contro Roma', 'Contro i Pisani', 'Contro gli Spagnoli', 'Contro i Vandali'], answer: 0 },
+    outro: 'Giusto. Lo storico Tito Livio racconta che Ampsicora, dopo la sconfitta, si tolse la vita.',
+  },
+  {
+    id: 'pattadesa', giver: { town: 'tempio' }, reward: 35,
+    title: 'La lama a foglia di mirto',
+    intro: ['Ogni pastore sardo ha in tasca un coltello. Ma il più famoso viene da un paese preciso.', 'Vai a Pattada e leggi il cartello del paese.'],
+    steps: [{ village: 'pattada', clue: 'Pattada è famosa per la "pattadesa": un coltello a serramanico con la lama a forma di foglia di mirto e il manico di corno di muflone o di montone. I coltellinai la forgiano ancora a mano.' }],
+    question: { q: 'Che forma ha la lama della pattadesa?', options: ['Di foglia di mirto', 'Di mezzaluna', 'Di stella', 'Di sega'], answer: 0 },
+    outro: 'Esatto. E si dice che un coltello non si regala: si "compra" con una monetina, per non tagliare l\'amicizia.',
+  },
+  {
+    id: 'sughero', giver: { town: 'olbia' }, reward: 35,
+    title: 'Il bosco che si sveste',
+    intro: ['Hai visto quegli alberi con il tronco rosso, come se fossero spogliati?', 'Sono querce da sughero. Vai a Calangianus e leggi il cartello del paese.'],
+    steps: [{ village: 'calangianus', clue: 'Calangianus è la capitale del sughero. La corteccia della quercia da sughero si toglie a mano, con l\'accetta, circa ogni dieci anni, senza abbattere l\'albero: il tronco resta rosso e la corteccia ricresce. Con il sughero si fanno tappi, pannelli e mille oggetti.' }],
+    question: { q: 'Per raccogliere il sughero, l\'albero...', options: ['Si abbatte', 'Non si abbatte: si toglie solo la corteccia', 'Si brucia', 'Si taglia a metà'], answer: 1 },
+    outro: 'Giusto! Una quercia da sughero può essere decorticata per oltre un secolo.',
+  },
+  {
+    id: 'gramsci', giver: { town: 'macomer' }, reward: 45,
+    title: 'I quaderni del carcere',
+    intro: ['Vicino a Macomer, a Ghilarza, crebbe un ragazzo che diventò uno dei pensatori più studiati del Novecento.', 'Era nato ad Ales, ai piedi del Monte Arci. Vai là e leggi il cartello del paese.'],
+    steps: [{ village: 'ales', clue: 'Antonio Gramsci nacque ad Ales nel 1891 e crebbe a Ghilarza. Studiò a Torino, fu giornalista e politico. Il fascismo lo mise in carcere: lì scrisse i "Quaderni del carcere", oggi letti in tutto il mondo.' }],
+    question: { q: 'Che cosa scrisse Gramsci in prigione?', options: ['I Quaderni del carcere', 'Canne al vento', 'La Carta de Logu', 'Il Breve di Villa di Chiesa'], answer: 0 },
+    outro: 'Esatto. A Ghilarza la sua casa è oggi un museo.',
+  },
+  {
+    id: 'goloritze', giver: { town: 'tortoli' }, reward: 40,
+    title: 'L\'ago di pietra',
+    intro: ['Sulla costa di Baunei c\'è una caletta che si raggiunge solo a piedi o dal mare.', 'Vai a Cala Goloritzé e guarda la roccia che si alza sopra la spiaggia.'],
+    steps: [{ site: 'goloritze', clue: 'Cala Goloritzé è monumento naturale dal 1993. Sopra la spiaggia di ciottoli bianchi si alza un pinnacolo di calcare alto più di 140 metri: l\'Aguglia, sogno degli scalatori di tutto il mondo.' }],
+    question: { q: 'Come si chiama il pinnacolo di Cala Goloritzé?', options: ['L\'Aguglia', 'Il Mastio', 'Su Sterru', 'La Marmora'], answer: 0 },
+    outro: 'Giusto! E l\'arco di roccia sul mare lo ha scavato l\'acqua, in migliaia di anni.',
+  },
+  {
+    id: 'torri', giver: { village: 'teulada' }, reward: 40,
+    title: 'Le sentinelle del mare',
+    intro: ['Da queste parti, un tempo, i pirati arrivavano all\'improvviso dal mare.', 'Vai alla Torre di Chia e scopri perché fu costruita.'],
+    steps: [{ site: 'torre_chia', clue: 'Tra il Cinquecento e il Seicento, sotto il dominio spagnolo, lungo le coste della Sardegna furono costruite più di cento torri di avvistamento contro le incursioni dei pirati barbareschi. Da una torre all\'altra si dava l\'allarme con fuochi e fumo.' }],
+    question: { q: 'Contro chi furono costruite le torri costiere?', options: ['Contro i lupi', 'Contro i pirati barbareschi', 'Contro i Romani', 'Contro le tempeste'], answer: 1 },
+    outro: 'Esatto. Molte torri sono ancora lì: ogni promontorio ha la sua.',
+  },
+  {
+    id: 'piombo_zinco', giver: { site: 'montevecchio', name: 'Minatore' }, reward: 40,
+    title: 'Sotto la montagna',
+    intro: ['Ciao! Mio nonno ha lavorato qui tutta la vita, a centinaia di metri sottoterra.', 'Guarda la miniera (premi E davanti al castelletto) e dimmi cosa si estraeva.'],
+    steps: [{ site: 'montevecchio', clue: 'Montevecchio fu una delle più grandi miniere di piombo e zinco d\'Italia. Ci lavoravano migliaia di persone: i minatori nelle gallerie e, in superficie, le "cernitrici", donne e ragazze che separavano a mano il minerale buono. Chiuse nel 1991.' }],
+    question: { q: 'Che cosa si estraeva soprattutto a Montevecchio?', options: ['Oro', 'Carbone', 'Piombo e zinco', 'Sale'], answer: 2 },
+    outro: 'Giusto. Oggi le vecchie miniere sarde fanno parte del Parco Geominerario.',
+  },
+  {
+    id: 'argentiera', giver: { site: 'montevecchio', name: 'Minatore' }, reward: 45,
+    title: 'La miniera d\'argento',
+    intro: ['C\'è un\'altra miniera, in fondo alla Nurra, a picco sul mare.', 'Vai all\'Argentiera e scopri da dove viene il suo nome.'],
+    steps: [{ site: 'argentiera', clue: 'L\'Argentiera prende il nome dall\'argento, che qui si estraeva già in epoca romana insieme al piombo. Il villaggio dei minatori, con i suoi edifici di legno sul mare, si svuotò dopo la chiusura della miniera nel 1963.' }],
+    question: { q: 'Da dove viene il nome Argentiera?', options: ['Dall\'argento estratto nella miniera', 'Dal colore del mare', 'Da un re', 'Dalla luna'], answer: 0 },
+    outro: 'Esatto. Piombo, zinco, argento, carbone: la Sardegna è stata per secoli una terra di miniere.',
+  },
+  {
+    id: 'romanzesu', giver: { site: 'romanzesu', name: 'Pellegrina' }, reward: 40,
+    title: 'Il labirinto nel bosco',
+    intro: ['Pace a te. Vengo qui ogni anno, tra le sughere di Bitti.', 'Osserva il santuario (premi E davanti al pozzo) e dimmi che forma ha il recinto più misterioso.'],
+    steps: [{ site: 'romanzesu', clue: 'Su Romanzesu era un grande santuario nuragico in mezzo al bosco: un pozzo sacro, piccoli templi, capanne e un recinto a forma di labirinto, forse usato per riti legati all\'acqua.' }],
+    question: { q: 'Che forma ha il recinto misterioso di Su Romanzesu?', options: ['A labirinto', 'A stella', 'A croce', 'A piramide'], answer: 0 },
+    outro: 'Esatto. Un labirinto di pietra tra le sughere: forse i pellegrini nuragici lo percorrevano pregando.',
+  },
+  {
+    id: 'su_sterru', giver: { site: 'su_gologone', name: 'Speleologa' }, reward: 45,
+    title: 'La voragine del Golgo',
+    intro: ['Ho un\'ultima grotta da mostrarti: anzi, un buco nella terra!', 'Vai a Baunei, sopra la costa d\'Ogliastra, e leggi il cartello del paese.'],
+    steps: [{ village: 'baunei', clue: 'Sull\'altopiano del Golgo, sopra Baunei, si apre Su Sterru: una voragine quasi perfettamente verticale, profonda circa 270 metri. Lì vicino c\'è la chiesetta campestre di San Pietro.' }],
+    question: { q: 'Quanto è profonda la voragine di Su Sterru?', options: ['Circa 2 metri', 'Circa 27 metri', 'Circa 270 metri', 'Circa 2.700 metri'], answer: 2 },
+    outro: 'Giusto! Una delle voragini più profonde d\'Europa. Gli speleologi ci scendono con le corde.',
+  },
+  {
+    id: 'fonni_alta', giver: { site: 'la_marmora', name: 'Pastore' }, reward: 35,
+    title: 'Il paese più alto',
+    intro: ['Il mio paese è laggiù, il più vicino al cielo di tutta l\'isola.', 'Scendi a Fonni e leggi il cartello del paese.'],
+    steps: [{ village: 'fonni', clue: 'Fonni si trova a circa 1000 metri di altezza: è il comune più alto della Sardegna. Ai piedi del Gennargentu, d\'inverno la neve copre le strade e d\'estate i pastori portano le greggi sui pascoli alti.' }],
+    question: { q: 'Che cosa ha di speciale Fonni?', options: ['È sul mare', 'È il comune più alto della Sardegna', 'È la città più grande', 'È su un\'isola'], answer: 1 },
+    outro: 'Esatto. Lassù l\'aria è fina e il formaggio è il più buono... parola di pastore!',
+  },
+  {
+    id: 'nivola', giver: { site: 'orgosolo', name: 'Pittore di murales' }, reward: 40,
+    title: 'Lo scultore di New York',
+    intro: ['Un grande artista sardo è nato a pochi chilometri da qui.', 'Vai a Orani e leggi il cartello del paese: scopri in che città andò a lavorare.'],
+    steps: [{ village: 'orani', clue: 'Costantino Nivola nacque a Orani nel 1911. Figlio di un muratore, diventò scultore e nel 1939 emigrò negli Stati Uniti: visse e lavorò a New York, amico dell\'architetto Le Corbusier. Oggi a Orani c\'è il Museo Nivola.' }],
+    question: { q: 'In quale città lavorò Costantino Nivola?', options: ['Parigi', 'New York', 'Londra', 'Buenos Aires'], answer: 1 },
+    outro: 'Esatto! Anche lui decorava i muri, come me... ma con la sabbia e il cemento.',
+  },
+  {
+    id: 'ignazio', giver: { site: 'saccargia', name: 'Frate' }, reward: 40,
+    title: 'Il frate della questua',
+    intro: ['Anche i santi hanno un paese. Uno dei più amati veniva da Laconi.', 'Vai a Laconi e leggi il cartello del paese: scopri in quale città chiedeva l\'elemosina.'],
+    steps: [{ village: 'laconi', clue: 'Ignazio nacque a Laconi nel 1701. Diventò frate cappuccino e per circa quarant\'anni girò per le strade di Cagliari chiedendo l\'elemosina per il convento e aiutando i poveri. Fu proclamato santo nel 1951.' }],
+    question: { q: 'In quale città Sant\'Ignazio faceva la questua?', options: ['Sassari', 'Cagliari', 'Roma', 'Nuoro'], answer: 1 },
+    outro: 'Giusto. Ancora oggi è molto amato in tutta l\'isola.',
+  },
 ];
 
 export const mission = (id) => MISSIONS.find((m) => m.id === id);
 
 // Missions are grouped by giver (one character); each giver offers its missions in order.
-export const giverKey = (m) => (m.giver.town ? 'town:' + m.giver.town : `site:${m.giver.site}:${m.giver.name}`);
+export const giverKey = (m) => (m.giver.town ? 'town:' + m.giver.town
+  : m.giver.village ? 'village:' + m.giver.village : `site:${m.giver.site}:${m.giver.name}`);
+// where a mission step is read: a site (E on the monument) or a village (E on the village sign)
+export const stepPlace = (step) => step.site || step.village;
 export const chainOf = (m) => MISSIONS.filter((q) => giverKey(q) === giverKey(m)).map((q) => q.id);
