@@ -4,7 +4,7 @@ Un gioco di esplorazione in pixel art, con visuale dall'alto in stile RPG classi
 Si cammina per l'isola, si scoprono nuraghi, pozzi sacri, tombe dei giganti, domus de janas e città fenicie, e si
 impara la storia sarda attraverso le missioni.
 
-**Gioca:** https://alessandrofenu.github.io/sardegna/
+**Gioca:** https://alefenu.com/sardegna/
 
 ## Caratteristiche
 
